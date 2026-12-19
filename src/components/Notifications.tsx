@@ -1,0 +1,69 @@
+import { Bell } from 'lucide-react'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router-dom'
+import { queryClient, send, useApi } from '../lib/api'
+import { formatDateTime, formatDay, formatMoney } from '../lib/format'
+import type { Currency } from '../lib/types'
+import { useMe } from '../stores/session'
+import { Empty, Loaded, Sheet } from './ui'
+import { cx } from '../lib/cx'
+
+interface Item { id: string; type: string; params: Record<string, string>; read: boolean; createdAt: string }
+
+export function Notifications() {
+  const { t } = useTranslation()
+  const { user } = useMe()
+  const navigate = useNavigate()
+  const [open, setOpen] = useState(false)
+  const query = useApi<{ unread: number; items: Item[] }>('/notifications')
+  const unread = query.data?.unread ?? 0
+
+  const close = () => {
+    setOpen(false)
+    if (unread) void send('post', '/notifications/read').then(() => queryClient.invalidateQueries({ queryKey: [user.id, '/notifications'] })).catch(() => undefined)
+  }
+  const target = (n: Item) => {
+    if (n.params.userId) return `/people/${n.params.userId}`
+    if (n.params.loanId) return `/loans/${n.params.loanId}`
+    if (n.params.requestId) return '/requests'
+    return n.params.operationId ? '/activity' : null
+  }
+  const text = (n: Item) => {
+    const { amount, currency, dueOn } = n.params
+    return t(`notifications.${n.type}` as 'notifications.title', {
+      ...n.params,
+      ...(amount && currency ? { amount: formatMoney(amount, currency as Currency) } : {}),
+      ...(dueOn ? { dueOn: formatDay(dueOn) } : {}),
+    })
+  }
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} aria-label={`${t('notifications.title')}${unread ? ` (${unread})` : ''}`} className="relative grid size-11 place-items-center rounded-full hover:bg-sunken">
+        <Bell className="size-5" aria-hidden />
+        {unread > 0 && <span className="absolute top-1 right-1 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-danger px-1 text-[0.6875rem] leading-none font-bold text-surface">{unread > 9 ? '9+' : unread}</span>}
+      </button>
+      {open && (
+        <Sheet title={t('notifications.title')} onClose={close}>
+          <Loaded query={query}>
+            {({ items }) => items.length === 0 ? <Empty icon={Bell} title={t('notifications.empty')} /> : (
+              <ul className="-mx-2 space-y-1">
+                {items.map((n) => {
+                  const to = target(n)
+                  return (
+                    <li key={n.id}>
+                      <button type="button" disabled={!to} onClick={() => { close(); if (to) void navigate(to) }} className={cx('w-full rounded-2xl px-3 py-3 text-left', !n.read && 'bg-tint', to && 'hover:bg-sunken')}>
+                        <span className="block text-[0.9375rem]">{text(n)}</span>
+                        <span className="mt-0.5 block text-[0.8125rem] text-muted">{formatDateTime(n.createdAt)}</span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </Loaded>
+        </Sheet>
+      )}
+    </>
+  )
+}

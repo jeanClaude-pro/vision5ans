@@ -1,0 +1,36 @@
+import i18n from 'i18next'
+import type { Currency, Money } from './types'
+
+export const SCALE: Record<Currency, number> = { USD: 2, CDF: 0 }
+const locale = () => (i18n.language === 'en' ? 'en-GB' : 'fr-FR')
+
+/** Works on the text itself, so no amount ever goes through a floating-point number. */
+export function formatMoney(amount: Money, currency: Currency) {
+  const en = i18n.language === 'en'
+  const negative = amount.startsWith('-')
+  const [whole = '0', cents] = amount.replace('-', '').split('.')
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, en ? ',' : '\u202f')
+  const number = cents ? `${grouped}${en ? '.' : ','}${cents}` : grouped
+  const text = currency === 'USD' ? (en ? `$${number}` : `${number}\u00a0$`) : en ? `FC\u00a0${number}` : `${number}\u00a0FC`
+  return negative ? `−${text}` : text
+}
+export const isZero = (amount: Money) => /^-?0*(\.0*)?$/.test(amount)
+
+/** "1 250,5" → "1250.5". Returns null when the text is not a valid amount for this currency. */
+export function parseAmount(text: string, currency: Currency): Money | null {
+  const clean = text.replace(/[\s\u202f\u00a0]/g, '').replace(',', '.')
+  const pattern = SCALE[currency] ? /^\d{1,12}(\.\d{1,2})?$/ : /^\d{1,12}$/
+  return pattern.test(clean) && !isZero(clean) ? clean : null
+}
+
+const toDate = (value: string) => new Date(value.length === 10 ? `${value}T12:00:00` : value)
+export const formatDay = (value: string) => new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', year: 'numeric' }).format(toDate(value))
+export const formatShortDay = (value: string) => new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short' }).format(toDate(value))
+export const formatDateTime = (value: string) => new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeStyle: 'short' }).format(toDate(value))
+export const formatMonth = (value: string) => new Intl.DateTimeFormat(locale(), { month: 'short' }).format(toDate(value.length === 7 ? `${value}-15` : value))
+export const formatMonthYear = (value: string) => new Intl.DateTimeFormat(locale(), { month: 'long', year: 'numeric' }).format(toDate(value))
+export const formatRate = (bps: number) => `${(bps / 100).toLocaleString(locale())}\u00a0%`
+
+export const localDay = (date = new Date()) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+export const initials = (name: string) => name.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('')

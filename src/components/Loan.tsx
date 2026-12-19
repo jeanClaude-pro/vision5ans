@@ -1,0 +1,126 @@
+import { Check, CircleAlert, CircleDashed, CircleDot, Clock, type LucideIcon } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { cx } from '../lib/cx'
+import { formatDay, formatMoney, formatRate, formatShortDay, isZero } from '../lib/format'
+import type { Currency, Instalment, InstalmentStatus, Loan, Money } from '../lib/types'
+import { Amount, LoanBadge } from './financial'
+import { Card, Explain, Rows, Section } from './ui'
+
+const STATUS: Record<InstalmentStatus, { icon: LucideIcon; tone: string }> = {
+  PAID: { icon: Check, tone: 'text-positive' }, PARTIAL: { icon: CircleDot, tone: 'text-notice' }, DUE: { icon: Clock, tone: 'text-notice' },
+  OVERDUE: { icon: CircleAlert, tone: 'text-danger' }, UPCOMING: { icon: CircleDashed, tone: 'text-muted' },
+}
+
+/** One line per month: when, how much, and how that amount is made up. */
+export function Schedule({ items, currency, title, hint }: { items: Instalment[]; currency: Currency; title: string; hint?: string }) {
+  const { t } = useTranslation()
+  const money = (v: Money) => formatMoney(v, currency)
+  return (
+    <Section title={title} {...(hint ? { hint } : {})}>
+      <ol className="divide-y divide-line overflow-hidden rounded-3xl border border-line bg-surface px-4">
+        {items.map((i) => {
+          const s = i.status && STATUS[i.status]
+          return (
+            <li key={i.number} className="flex items-center gap-3 py-3.5">
+              <span className={cx('grid size-9 shrink-0 place-items-center rounded-full bg-sunken text-sm font-semibold', s?.tone)}>{s ? <s.icon className="size-5" aria-hidden /> : i.number}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium">{formatDay(i.dueOn)}</span>
+                <span className="block text-[0.8125rem] text-muted">{t('loan.madeOf', { principal: money(i.principal), interest: money(i.interest) })}</span>
+              </span>
+              <span className="shrink-0 text-right">
+                <span className="money block font-semibold">{money(i.payment)}</span>
+                {i.status && <span className={cx('text-[0.8125rem] font-medium', s?.tone)}>{i.status === 'PARTIAL' ? t('loan.paidPart', { amount: money(i.paid!) }) : t(`instalment.${i.status}`)}</span>}
+              </span>
+            </li>
+          )
+        })}
+      </ol>
+    </Section>
+  )
+}
+
+/** Everything about one loan. Used by the partner, the admin and the superadmin. */
+export function LoanBody({ loan }: { loan: Loan }) {
+  const { t } = useTranslation()
+  const money = (v: Money) => <Amount value={v} currency={loan.currency} always={Boolean(loan.partner)} />
+  const active = loan.status === 'ACTIVE'
+  return (
+    <div className="space-y-8">
+      <Card>
+        <div className="flex items-start justify-between gap-3">
+          <p className="text-sm text-muted">{active ? t('loan.dueToday') : t('loan.borrowed')}</p>
+          <LoanBadge loan={loan} />
+        </div>
+        <p className="mt-1 text-4xl font-bold tracking-tight">{money(active ? loan.totalDue : loan.amount)}</p>
+        {active && <p className="mt-1 text-sm text-muted">{t('loan.dueTodayHint')}</p>}
+
+        {loan.paidPercent !== undefined && (
+          <div className="mt-5">
+            <div className="h-2.5 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-label={t('loan.progress')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={loan.paidPercent}>
+              <div className="h-full rounded-full bg-emerald-bright" style={{ width: `${loan.paidPercent}%` }} />
+            </div>
+            <p className="mt-2 text-sm text-muted">{t('loan.progressText', { percent: loan.paidPercent })}</p>
+          </div>
+        )}
+        {active && loan.nextDueOn && (
+          <div className={cx('mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-2xl px-4 py-3 text-[0.9375rem]', loan.overdue ? 'bg-danger-tint text-danger' : 'bg-sunken')}>
+            <span>{t('loan.nextPayment')}, {loan.overdue ? t('loan.lateSince', { date: formatDay(loan.nextDueOn) }) : t('loan.dueOn', { date: formatDay(loan.nextDueOn) })}</span>
+            <span className="font-semibold">{money(loan.nextAmount)}</span>
+          </div>
+        )}
+        <Rows className="mt-2" rows={[
+          active && [t('loan.principalLeft'), money(loan.principalOutstanding)],
+          active && [t('loan.interestDue'), money(loan.interestOutstanding)],
+          Boolean(loan.disbursedOn) && [t('loan.principalPaid'), money(loan.principalPaid)],
+          Boolean(loan.disbursedOn) && [t('loan.interestPaid'), money(loan.interestPaid)],
+          Boolean(loan.purpose) && [t('loan.purposeShort'), loan.purpose],
+          Boolean(loan.reason) && [t('loan.reason'), loan.reason],
+        ]} />
+      </Card>
+
+      {active && loan.estimatedRemaining && (
+        <Section title={t('loan.untilEnd')} hint={t('loan.untilEndHint')}>
+          <Card className="py-2"><Rows rows={[
+            [t('loan.dueToday'), money(loan.totalDue)],
+            [t('loan.futureInterest'), money(loan.futureInterest!)],
+            [t('loan.estimatedRemaining'), <b key="e">{money(loan.estimatedRemaining)}</b>],
+            [t('loan.lastPayment'), formatDay(loan.lastDueOn!)],
+          ]} /></Card>
+        </Section>
+      )}
+      {loan.schedule && loan.status !== 'REPAID' && <Schedule items={loan.schedule} currency={loan.currency} title={t('loan.schedule')} hint={t('loan.scheduleHint')} />}
+
+      <Section title={t('loan.terms')}>
+        <Card className="py-2"><Rows rows={[
+          [t('loan.borrowed'), money(loan.amount)],
+          Boolean(loan.rateBps) && [t('loan.rate'), formatRate(loan.rateBps!)],
+          Boolean(loan.interestRule) && [t('policy.rule'), t(`policy.${loan.interestRule!}`)],
+          [t('loan.term'), t('loan.months', { count: loan.termMonths })],
+          Boolean(loan.expectedTotal) && [t('loan.expectedTotal'), money(loan.expectedTotal!)],
+          [t('loan.requestedOn'), formatDay(loan.createdAt)],
+          Boolean(loan.disbursedOn) && [t('loan.since'), formatDay(loan.disbursedOn!)],
+          Boolean(loan.closedAt) && [t('loan.closedOn'), formatDay(loan.closedAt!)],
+          [t('operation.reference'), loan.reference],
+        ]} /></Card>
+      </Section>
+
+      {loan.charges && loan.charges.length > 0 && (
+        <Section title={t('loan.charges')} hint={t('loan.chargesHint')}>
+          <ul className="divide-y divide-line rounded-3xl border border-line bg-surface px-4 text-[0.9375rem]">
+            {loan.charges.map((c) => (
+              <li key={c.from} className="flex items-center justify-between gap-3 py-3">
+                <span className="min-w-0">
+                  <span className="block">{formatShortDay(c.from)} – {formatDay(c.to)}</span>
+                  <span className="block text-[0.8125rem] text-muted">{t('loan.chargesOn', { amount: formatMoney(c.base, loan.currency) })}</span>
+                  {c.group && <span className="block text-[0.8125rem] text-muted">{t('loan.chargeSplit', { group: formatMoney(c.group, loan.currency), company: formatMoney(c.company!, loan.currency) })}</span>}
+                </span>
+                <span className="shrink-0 text-right"><span className="block font-semibold">{money(c.total)}</span>{c.paid === c.total && !isZero(c.total) && <span className="text-[0.8125rem] font-medium text-positive">{t('instalment.PAID')}</span>}</span>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+      {active && <Explain topics={['interest', 'early', 'late']} />}
+    </div>
+  )
+}

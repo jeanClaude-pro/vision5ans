@@ -1,0 +1,158 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter/index.css';
+
+/* Tailwind CSS v4 custom variant; accepted by Tailwind's CSS processor. */
+/* stylelint-disable-next-line at-rule-no-unknown */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme inline {
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
+  --color-tint: var(--tint);
+  --color-positive: var(--positive);
+  --color-danger: var(--danger);
+  --color-danger-tint: var(--danger-tint);
+  --color-notice: var(--notice);
+  --color-notice-tint: var(--notice-tint);
+  --color-emerald-deep: #064e3b;
+  --color-emerald-bright: #10b981;
+  --color-gold: #d4af37;
+  --shadow-card: 0 1px 2px rgb(17 24 39 / 0.04), 0 6px 20px -12px rgb(17 24 39 / 0.12);
+}
+
+:root {
+  color-scheme: light;
+  --ground: #f8faf7;
+  --surface: #ffffff;
+  --sunken: #eef2ed;
+  --line: #dfe5de;
+  --ink: #111827;
+  --muted: #566170;
+  --brand: #064e3b;
+  --on-brand: #ffffff;
+  --tint: #e3f1ea;
+  --positive: #047857;
+  --danger: #c81e1e;
+  --danger-tint: #fdecec;
+  --notice: #7a5c0a;
+  --notice-tint: #faf3dc;
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+  --ground: #0d1218;
+  --surface: #161d26;
+  --sunken: #1f2833;
+  --line: #2a3440;
+  --ink: #f1f5f2;
+  --muted: #9ba8b4;
+  --brand: #34d399;
+  --on-brand: #06281e;
+  --tint: #143329;
+  --positive: #4ade9f;
+  --danger: #f98080;
+  --danger-tint: #3b1a1d;
+  --notice: #e6c767;
+  --notice-tint: #332b14;
+}
+
+@layer base {
+  html {
+    min-width: 20rem;
+    min-height: 100%;
+    background: var(--ground);
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    min-width: 20rem;
+    min-height: 100dvh;
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: 'Inter Variable', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overscroll-behavior-y: none;
+  }
+  #root {
+    min-height: 100dvh;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+  button:not(:disabled),
+  [role='button'],
+  select,
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+}
+
+@layer components {
+  .money {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  dialog.sheet {
+    margin: auto auto 0;
+    width: 100%;
+    max-width: 32rem;
+    max-height: min(92dvh, 52rem);
+    padding: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 0;
+    border-radius: 1.5rem 1.5rem 0 0;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 -1rem 3rem rgb(6 20 16 / 0.16);
+    opacity: 1;
+    transform: translateY(0);
+    transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s;
+  }
+  dialog.sheet::backdrop {
+    background: rgb(6 20 16 / 0.5);
+  }
+  @starting-style {
+    dialog.sheet[open] {
+      transform: translateY(2.5rem);
+      opacity: 0;
+    }
+  }
+  @media (width >= 40rem) {
+    dialog.sheet {
+      margin: auto;
+      width: calc(100% - 2rem);
+      border-radius: 1.5rem;
+      box-shadow: 0 1.5rem 4rem rgb(6 20 16 / 0.22);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after, ::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
