@@ -12,7 +12,7 @@ import { StepUp } from './components/StepUp'
 import { Button, PageTitle } from './components/ui'
 import { AppLayout } from './layouts/AppLayout'
 import { MORE } from './layouts/nav'
-import { queryClient, refreshSession } from './lib/api'
+import { queryClient, refreshSession, startSession } from './lib/api'
 import type { Role } from './lib/types'
 import { useOnline } from './lib/useOnline'
 import { useMe, useSession } from './stores/session'
@@ -53,32 +53,48 @@ function ByRole({ pages }: { pages: Partial<Record<Role, ReactElement>> }) {
   return pages[user.role] ?? <Navigate to="/" replace />
 }
 
+const WAITS = [3, 6, 12, 20, 30, 30, 30, 30]
+
+/** Shown while the session is checked. When the server does not answer, it asks again, less and less often, then stops. */
 function Splash() {
   const { t } = useTranslation()
   const online = useOnline()
-  const [slow, setSlow] = useState(false)
+  const unavailable = useSession((s) => s.status === 'unavailable')
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
-    const timer = setTimeout(() => setSlow(true), 4000)
+    const wait = WAITS[attempt]
+    if (!unavailable || !online || wait === undefined) return
+    const timer = setTimeout(() => void refreshSession().then(() => setAttempt((n) => n + 1)), wait * 1000)
     return () => clearTimeout(timer)
-  }, [])
+  }, [unavailable, online, attempt])
+  const retry = () => {
+    setAttempt(0)
+    useSession.setState({ status: 'starting' })
+    void refreshSession()
+  }
   return (
     <div className="grid min-h-dvh place-items-center p-6 text-center" role="status">
       <div>
-        <Mark className="mx-auto size-16" />
-        {(!online || slow) && <><p className="mt-5 max-w-xs text-muted">{t(online ? 'error.NETWORK' : 'net.offline')}</p><Button variant="secondary" className="mt-5" onClick={() => window.location.reload()}>{t('common.retry')}</Button></>}
+        <Mark className={unavailable ? 'mx-auto size-16' : 'mx-auto size-16 animate-pulse'} />
+        {(unavailable || !online) && (
+          <>
+            <p className="mt-5 max-w-xs text-muted">{t(!online ? 'net.offline' : attempt < WAITS.length ? 'net.waking' : 'error.NETWORK')}</p>
+            <Button variant="secondary" className="mt-5" onClick={retry}>{t('common.retry')}</Button>
+          </>
+        )}
       </div>
     </div>
   )
 }
 function Private() {
-  const { me, ready } = useSession()
-  if (!ready) return <Splash />
+  const { me, status } = useSession()
+  if (!me && status !== 'signed-out') return <Splash />
   // A new key per account rebuilds the whole tree, so nothing from a previous user can stay on screen.
   return me ? <AppLayout key={me.user.id} /> : <Navigate to="/login" replace />
 }
 function Public() {
-  const { me, ready } = useSession()
-  if (!ready) return <Splash />
+  const { me, status } = useSession()
+  if (!me && status !== 'signed-out') return <Splash />
   return me ? <Navigate to="/" replace /> : <Outlet />
 }
 function More() {
@@ -135,33 +151,28 @@ const router = createBrowserRouter([
 
 function Updates() {
   const { t } = useTranslation()
-  const { needRefresh: [ready], updateServiceWorker } = useRegisterSW()
+  const { needRefresh: [ready], updateServiceWorker } = useRegisterSW({
+    // An installed app can stay open for days: look for a new version every hour.
+    onRegisteredSW: (_url, registration) => registration && setInterval(() => void registration.update().catch(() => undefined), 3_600_000),
+  })
+  const paying = useUi((s) => s.paying)
   useEffect(() => {
-    if (ready) toast(t('net.update'), { duration: Infinity, action: { label: t('net.reload'), onClick: () => void updateServiceWorker(true) } })
-  }, [ready, t, updateServiceWorker])
+    if (!ready || paying) return
+    const id = toast(t('net.update'), { duration: Infinity, action: { label: t('net.reload'), onClick: () => void updateServiceWorker(true) } })
+    return () => void toast.dismiss(id)
+  }, [ready, paying, t, updateServiceWorker])
   return null
 }
 
 export default function App() {
   const theme = useUi((s) => s.theme)
-  const ready = useSession((s) => s.ready)
-  useEffect(() => {
-    const start = () => {
-      if (!useSession.getState().ready) void refreshSession()
-    }
-    start()
-    window.addEventListener('online', start)
-    const timer = setInterval(start, 5000)
-    return () => {
-      window.removeEventListener('online', start)
-      clearInterval(timer)
-    }
-  }, [])
+  const signedIn = useSession((s) => s.me !== null)
+  useEffect(() => startSession(), [])
   return (
     <QueryClientProvider client={queryClient}>
       <LazyMotion strict features={() => import('./lib/motion').then((m) => m.default)}><MotionConfig reducedMotion="user">
         <Suspense fallback={<Splash />}><RouterProvider router={router} /></Suspense>
-        {ready && <StepUp />}
+        {signedIn && <StepUp />}
         <Updates />
         <Toaster theme={theme} position="top-center" richColors />
       </MotionConfig></LazyMotion>

@@ -176,7 +176,7 @@ export const fr = {
     period: 'Période', today: 'Aujourd’hui', week: 'Cette semaine', month: 'Ce mois', lastMonth: 'Mois dernier', quarter: 'Ce trimestre', year: 'Cette année', custom: 'Choisir les dates', compared: 'Comparé à la période du {{from}} au {{to}}.', count_one: '{{count}} opération', count_other: '{{count}} opérations', noCompare: 'rien avant pour comparer', cash: 'Mouvement de la caisse', cashHint: 'Ce qui est entré moins ce qui est sorti.', movement: 'Variation', interest: 'Intérêts', interestHint: 'Compté ne veut pas dire encaissé.', received: 'Reçu par moyen de paiement', others: 'Autres', reversals: 'Annulations', pdf: 'Rapport en PDF', csv: 'Opérations en CSV (Excel)', note: 'Les totaux comptent les opérations enregistrées dans la période et toujours valables. Une opération annulée plus tard n’y figure plus.',
   },
   verify: { title: 'Vérification du reçu', genuine: 'Reçu authentique', reversed: 'Reçu authentique, opération annulée', fake: 'Reçu introuvable', fakeHint: 'Ce code ne correspond à aucun reçu. Ne l’acceptez pas comme preuve de paiement.' },
-  net: { offline: 'Pas de connexion. Les opérations sont bloquées jusqu’au retour du réseau.', update: 'Une nouvelle version est prête', reload: 'Mettre à jour' },
+  net: { waking: 'Le serveur démarre. Cela peut prendre une minute.', offline: 'Pas de connexion. Les opérations sont bloquées jusqu’au retour du réseau.', update: 'Une nouvelle version est prête', reload: 'Mettre à jour' },
   notifications: {
     CONTRIBUTION_DUE: 'Il manque {{amount}} à votre cotisation, avant le {{dueOn}}.',
     title: 'Notifications', empty: 'Aucune notification',

@@ -178,7 +178,7 @@ export const en: Locale = {
     period: 'Period', today: 'Today', week: 'This week', month: 'This month', lastMonth: 'Last month', quarter: 'This quarter', year: 'This year', custom: 'Choose dates', compared: 'Compared with {{from}} to {{to}}.', count_one: '{{count}} operation', count_other: '{{count}} operations', noCompare: 'nothing earlier to compare', cash: 'Cash movement', cashHint: 'What came in minus what went out.', movement: 'Change', interest: 'Interest', interestHint: 'Charged does not mean collected.', received: 'Received by payment method', others: 'Other', reversals: 'Reversals', pdf: 'Report as PDF', csv: 'Operations as CSV (Excel)', note: 'Totals count operations recorded in the period and still valid. An operation reversed later no longer appears.',
   },
   verify: { title: 'Receipt check', genuine: 'Genuine receipt', reversed: 'Genuine receipt, operation reversed', fake: 'Receipt not found', fakeHint: 'This code matches no receipt. Do not accept it as proof of payment.' },
-  net: { offline: 'No connection. Operations are blocked until the network is back.', update: 'A new version is ready', reload: 'Update' },
+  net: { waking: 'The server is starting. This can take a minute.', offline: 'No connection. Operations are blocked until the network is back.', update: 'A new version is ready', reload: 'Update' },
   notifications: {
     CONTRIBUTION_DUE: '{{amount}} is missing from your contribution, by {{dueOn}}.',
     title: 'Notifications', empty: 'No notifications',

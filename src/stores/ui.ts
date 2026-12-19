@@ -25,11 +25,14 @@ const stored = read('vision.theme')
 interface Ui {
   theme: Theme
   hidden: boolean
+  /** A money operation is on screen: a new version of the app waits. */
+  paying: boolean
   setTheme: (theme: Theme) => void
   toggleHidden: () => void
 }
 export const useUi = create<Ui>((set, get) => ({
   theme: stored === 'light' || stored === 'dark' ? stored : 'system',
+  paying: false,
   hidden: read('vision.hidden') === '1',
   setTheme: (theme) => {
     remember('vision.theme', theme)

@@ -33,25 +33,58 @@ http.interceptors.request.use((config) => {
 /** Opens the password dialog. Set by <StepUp/>; resolves to false when the person gives up. */
 export const stepUp: { ask: () => Promise<boolean> } = { ask: () => Promise.resolve(false) }
 
+// Remembers that somebody signed in on this device, never who. Without it a first visit goes straight
+// to the sign-in page instead of asking the server for a session that cannot exist.
+const HINT = 'vision.session'
+const mayHaveSession = () => {
+  try {
+    return localStorage.getItem(HINT) !== null
+  } catch {
+    return true
+  }
+}
+const setHint = (on: boolean) => {
+  try {
+    if (on) localStorage.setItem(HINT, '1')
+    else localStorage.removeItem(HINT)
+  } catch {
+    // Storage is blocked: the server is simply asked each time.
+  }
+}
+
+/** One tab at a time, so two tabs never renew the same session together. */
+const oneTab = <T,>(work: () => Promise<T>): Promise<T> => (navigator.locks ? navigator.locks.request('vision-refresh', work) as Promise<T> : work())
+
 let refreshing: Promise<boolean> | null = null
+/** Renews the session. Whoever asks while it is running gets the same answer. */
 export function refreshSession() {
-  refreshing ??= axios
-    .post<Me>(`${API_BASE_URL}/auth/refresh`, undefined, { withCredentials: true })
+  refreshing ??= oneTab(() => axios.post<Me>(`${API_BASE_URL}/auth/refresh`, undefined, { withCredentials: true, timeout: 25_000 }))
     .then(({ data }) => {
+      // A misplaced page instead of an answer (wrong proxy) must not pass for a session.
+      if (!data?.user?.id) throw new Error('Unexpected answer')
       const previous = useSession.getState().me
       if (previous && previous.user.id !== data.user.id) clearPrivateData()
-      useSession.setState({ me: data, ready: true })
+      setHint(true)
+      useSession.setState({ me: data, status: 'signed-in', expired: false })
       return true
     })
-    .catch((error: AxiosError) => {
-      // Only a clear refusal ends the session. A network or server failure says nothing about it.
-      if (error.response && [401, 403].includes(error.response.status)) closeSession(false)
+    .catch((error: unknown) => {
+      // Only a 401 from the server ends a session. Anything else means "ask again later".
+      if (error instanceof AxiosError && error.response?.status === 401) closeSession(false, true)
+      else if (!useSession.getState().me) useSession.setState({ status: 'unavailable' })
       return false
     })
     .finally(() => {
       refreshing = null
     })
   return refreshing
+}
+
+/** Runs once when the app opens. */
+export function startSession() {
+  if (useSession.getState().status === 'signed-in') return
+  if (!mayHaveSession()) return useSession.setState({ status: 'signed-out' })
+  void refreshSession()
 }
 
 type Retried = InternalAxiosRequestConfig & { refreshed?: boolean; confirmed?: boolean }
@@ -68,7 +101,8 @@ http.interceptors.response.use(undefined, async (error: AxiosError<{ error?: { c
     if (await stepUp.ask()) return http(config)
     throw new ApiError('CANCELLED')
   }
-  if (!error.response || (error.response.status >= 502 && !code)) throw new ApiError('NETWORK')
+  // A gateway error or a pause of the database: the outcome is unknown, as with a lost answer.
+  if (!error.response || error.response.status >= 502) throw new ApiError('NETWORK')
   throw new ApiError(code ?? 'INTERNAL_ERROR', error.response.data.error?.details)
 })
 
@@ -126,12 +160,14 @@ function clearPrivateData() {
 }
 export function openSession(me: Me) {
   clearPrivateData()
-  useSession.setState({ me, ready: true })
+  setHint(true)
+  useSession.setState({ me, status: 'signed-in', expired: false })
 }
 /** Removes everything private from memory, here and in the other tabs. */
-export function closeSession(broadcast = true) {
+export function closeSession(broadcast = true, expired = false) {
   clearPrivateData()
-  useSession.setState({ me: null, ready: true })
+  setHint(false)
+  useSession.setState({ me: null, status: 'signed-out', expired })
   if (broadcast) channel?.postMessage('signed-out')
 }
 export async function logout() {

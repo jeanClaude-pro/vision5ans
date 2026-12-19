@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useUi } from '../stores/ui'
 import { ApiError, get, refreshMoney, send } from './api'
 
 export type MoneyState<T> =
@@ -20,6 +21,11 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 export function useMoneyAction<T>(url: string, body: unknown) {
   const key = useRef<string>(undefined)
   const [state, setState] = useState<MoneyState<T>>({ step: 'idle' })
+
+  useEffect(() => {
+    useUi.setState({ paying: true })
+    return () => useUi.setState({ paying: false })
+  }, [])
 
   const finish = (result: T) => {
     setState({ step: 'done', result })

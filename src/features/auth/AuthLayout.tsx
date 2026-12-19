@@ -9,7 +9,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
       <div className="hidden flex-col justify-between bg-emerald-deep p-12 text-white lg:flex">
-        <div className="flex items-center gap-3 text-xl font-bold"><Mark className="size-10 rounded-xl ring-1 ring-white/25" />Vision</div>
+        <div className="flex items-center gap-3 text-xl font-bold"><Mark className="size-10 rounded-xl ring-1 ring-white/25" />Vision 5 Ans</div>
         <p className="max-w-lg text-[2.75rem] leading-[1.12] font-bold tracking-tight text-balance">{t('app.tagline')}</p>
         <span />
       </div>
