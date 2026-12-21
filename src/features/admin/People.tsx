@@ -120,7 +120,7 @@ export function PersonDetail() {
   const { id } = useParams()
   const me = useMe()
   const query = useApi<UserRow & { savings: { currency: Currency; amount: Money }[]; loans: Loan[]; operations: Operation[]; recorded: Operation[] }>(`/admin/users/${id}`)
-  const [sheet, setSheet] = useState<'edit' | 'suspend' | 'role' | null>(null)
+  const [sheet, setSheet] = useState<'edit' | 'suspend' | 'role' | 'super' | null>(null)
   const [link, setLink] = useState<AccessLink | null>(null)
   const { run, busy, error, clear } = useAction()
   const close = () => {
@@ -151,6 +151,7 @@ export function PersonDetail() {
                     <div className="grid gap-3 sm:grid-cols-2">
                       <Button busy={busy} onClick={() => void run('post', `/admin/users/${u.id}/approve`, { role: 'PARTNER' }, t('people.approved'))}>{t('people.approvePartner')}</Button>
                       <Button variant="secondary" disabled={busy} onClick={() => void run('post', `/admin/users/${u.id}/approve`, { role: 'ADMIN' }, t('people.approved'))}>{t('people.approveAdmin')}</Button>
+                      <Button variant="secondary" className="sm:col-span-2" disabled={busy} onClick={() => setSheet('super')}>{t('people.approveSuper')}</Button>
                     </div>
                   </Card>
                 )}
@@ -180,6 +181,7 @@ export function PersonDetail() {
               </Sheet>
             )}
             {sheet === 'role' && <RoleSheet user={u} needsCode={me.user.totpEnabled} onClose={close} />}
+            {sheet === 'super' && <ApproveSuperSheet user={u} needsCode={me.user.totpEnabled} onClose={close} />}
           </>
         )
       }}
@@ -210,6 +212,28 @@ function RoleSheet({ user, needsCode, onClose }: { user: UserRow; needsCode: boo
         <p className="rounded-2xl bg-sunken px-4 py-3 text-sm">{t('people.roleNote', { name: user.fullName })}</p>
         {error ? <ErrorNote error={error} /> : null}
         <Button type="submit" className="w-full" busy={busy} disabled={!ready}>{t('people.changeRole')}</Button>
+      </form>
+    </Sheet>
+  )
+}
+
+/** A self-registered account opened directly as superadmin: the strongest role, so it is asked for apart. */
+function ApproveSuperSheet({ user, needsCode, onClose }: { user: UserRow; needsCode: boolean; onClose: () => void }) {
+  const { t } = useTranslation()
+  const [code, setCode] = useState('')
+  const { run, busy, error } = useAction()
+  return (
+    <Sheet title={t('people.approveSuper')} onClose={onClose} locked={busy}>
+      <form className="space-y-5" onSubmit={(e) => {
+        e.preventDefault()
+        void run('post', `/admin/users/${user.id}/approve`, { role: 'SUPERADMIN', ...(needsCode ? { code: code.trim() } : {}) }, t('people.approved')).then((ok) => ok && onClose())
+      }}>
+        <p className="text-[0.9375rem]"><b>{user.fullName}</b> · {user.reference}</p>
+        <p className="text-[0.9375rem] text-muted">{t('people.approveSuperHint')}</p>
+        <p className="rounded-2xl bg-sunken px-4 py-3 text-sm">{t('people.approveHint')}</p>
+        {needsCode && <Input label={t('people.code')} hint={t('people.codeHint')} autoComplete="one-time-code" value={code} maxLength={20} onChange={(e) => setCode(e.target.value)} />}
+        {error ? <ErrorNote error={error} /> : null}
+        <Button type="submit" className="w-full" busy={busy} disabled={needsCode && code.trim().length < 6}>{t('people.approveSuper')}</Button>
       </form>
     </Sheet>
   )

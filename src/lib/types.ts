@@ -78,3 +78,6 @@ export interface Challenge {
   /** Only in the answer that creates it, for the QR code on staff's screen. */
   token?: string
 }
+
+/** The loan rule in words, with an example computed by the server. */
+export interface LoanRuleInfo { rateBps: number; interestRule: 'FULL_MONTH' | 'DAILY'; example: { currency: Currency; amount: Money; interest: Money; total: Money } }

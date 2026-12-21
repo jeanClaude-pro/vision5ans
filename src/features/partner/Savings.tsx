@@ -5,11 +5,11 @@ import { toast } from 'sonner'
 import { Amount, RequestCard } from '../../components/financial'
 import { PaymentSheet } from '../../components/MoneyFlow'
 import { Operations } from '../../components/Operations'
-import { Button, Card, Empty, ErrorNote, Explain, Input, Loaded, PageTitle, Rows, Section, Segmented, Sheet, Skeleton } from '../../components/ui'
+import { Button, Card, Empty, ErrorNote, Explain, Input, Loaded, PageTitle, Pager, Rows, Section, Segmented, Sheet, Skeleton } from '../../components/ui'
 import { download, useApi } from '../../lib/api'
 import { errorText } from '../../lib/errors'
 import { formatDay, isZero, localDay } from '../../lib/format'
-import type { Contributions, Currency, PaymentRequest } from '../../lib/types'
+import type { Contributions, Currency, Page, PaymentRequest } from '../../lib/types'
 import { useAction } from '../../lib/useAction'
 import { PeriodGoal, PeriodList } from './ContributionPeriods'
 
@@ -18,7 +18,8 @@ export function Savings() {
   const [sheet, setSheet] = useState<'ANNOUNCE' | 'STATEMENT' | null>(null)
   const [currency, setCurrency] = useState<Currency>('USD')
   const summary = useApi<Contributions>('/partner/contributions', { currency })
-  const requests = useApi<{ items: PaymentRequest[] }>('/partner/requests')
+  const [requestPage, setRequestPage] = useState(1)
+  const requests = useApi<Page<PaymentRequest>>('/partner/requests', { page: requestPage, limit: 10 })
   const { run, busy, error } = useAction()
   return (
     <>
@@ -49,14 +50,17 @@ export function Savings() {
           <Section title={t('savings.requests')}>
             {error ? <div className="mb-3"><ErrorNote error={error} /></div> : null}
             <Loaded query={requests}>
-              {({ items }) => items.length === 0 ? <Empty icon={Inbox} title={t('savings.noRequests')} /> : (
+              {({ items, total, limit }) => items.length === 0 ? <Empty icon={Inbox} title={t('savings.noRequests')} /> : (
+                <>
                 <ul className="space-y-3">
-                  {items.slice(0, 10).map((r) => (
+                  {items.map((r) => (
                     <RequestCard key={r.id} request={r} actions={r.status === 'PENDING' ? (
                       <><span className="text-sm font-medium text-notice">{t('request.PENDING')}</span><Button variant="quiet" className="-my-2 -mr-2" busy={busy} onClick={() => void run('post', `/partner/requests/${r.id}/cancel`)}>{t('common.cancel')}</Button></>
                     ) : undefined} />
                   ))}
                 </ul>
+                <Pager page={requestPage} total={total} limit={limit} onChange={setRequestPage} />
+                </>
               )}
             </Loaded>
           </Section>

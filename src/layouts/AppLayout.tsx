@@ -1,4 +1,4 @@
-import { ArrowLeftRight, LogOut, WifiOff } from 'lucide-react'
+import { ArrowLeftRight, Briefcase, LogOut, Wallet, WifiOff } from 'lucide-react'
 import * as m from 'motion/react-m'
 import { Suspense, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -97,6 +97,7 @@ export function AppLayout() {
 
       <PullToRefresh />
       <main className="app-main mx-auto max-w-7xl px-4 pt-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-6 lg:px-8 lg:pt-7 lg:pb-14 xl:px-10">
+        {staff && <WorkspaceBanner personal={personal} />}
         <Suspense fallback={<div className="space-y-4"><Skeleton className="h-40" /><Skeleton className="h-24" /></div>}>
           <Outlet />
         </Suspense>
@@ -121,6 +122,24 @@ export function AppLayout() {
           ))}
         </ul>
       </nav>
+    </div>
+  )
+}
+
+/**
+ * Staff always know whose money they are looking at: their own (Mon espace) or everyone's (Gestion).
+ * Told in words and an icon, not by colour alone, with the way to the other space.
+ */
+export function WorkspaceBanner({ personal }: { personal: boolean }) {
+  const { t } = useTranslation()
+  const Icon = personal ? Wallet : Briefcase
+  return (
+    <div role="status" aria-live="polite" className={cx('mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border px-4 py-3 text-sm', personal ? 'border-brand/25 bg-tint text-brand' : 'border-notice/30 bg-notice-tint text-notice')}>
+      <Icon className="size-5 shrink-0" aria-hidden />
+      <p className="min-w-0 flex-1 font-semibold">{t(personal ? 'workspace.personal' : 'workspace.manage')}</p>
+      <Link to={personal ? '/' : '/me'} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl px-2 font-semibold underline underline-offset-4 hover:bg-white/40">
+        <ArrowLeftRight className="size-4" aria-hidden />{t(personal ? 'workspace.toManage' : 'workspace.toPersonal')}
+      </Link>
     </div>
   )
 }

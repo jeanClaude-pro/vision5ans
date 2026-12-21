@@ -83,6 +83,15 @@ export const fr = {
     scanTitle: 'Scanner un code', scanHint: 'Scannez le code affiché par le membre du personnel, ou sa carte.', manual: 'Référence du personnel', staffOnly: 'Ce code n’est ni une carte du personnel ni une opération pour vous.',
     kindCONTRIBUTION: 'Cotiser', kindREPAYMENT: 'Rembourser un prêt', with: 'Personnel', startedBy: 'Lancé par',
   },
+  workspace: {
+    personal: 'Vous êtes dans Mon espace : votre propre épargne, vos prêts et vos remboursements.', manage: 'Vous êtes dans Gestion : vous travaillez sur l’argent et les comptes des membres.',
+    toPersonal: 'Aller à Mon espace', toManage: 'Aller à Gestion',
+  },
+  rule: {
+    title: 'Comment un prêt se rembourse', body: 'Vous remboursez la somme empruntée plus {{rate}} par mois sur ce qui reste dû.',
+    startFULL_MONTH: 'Les intérêts commencent le jour où l’argent vous est remis : le premier mois est dû dès ce jour.', startDAILY: 'Les intérêts commencent le jour où l’argent vous est remis et se comptent jour par jour.',
+    example: 'Exemple : vous empruntez {{amount}} pour un mois, vous remboursez {{total}} (dont {{interest}} d’intérêts).',
+  },
   scan: {
     title: 'Scanner une carte', hint: 'Placez le QR code du partenaire dans le cadre.', denied: 'La caméra est bloquée. Autorisez-la dans le navigateur ou entrez la référence.', missing: 'Aucune caméra disponible. Entrez la référence.', manual: 'Référence du partenaire', open: 'Ouvrir',
     unknown: 'Ce code ne correspond à aucun partenaire.',
@@ -100,7 +109,7 @@ export const fr = {
   },
   people: {
     title: 'Membres', add: 'Ajouter une personne', name: 'Nom complet', phone: 'Téléphone', phoneHint: 'Avec l’indicatif, par exemple +243 970 000 000', email: 'E-mail', role: 'Rôle', roleHintPARTNER: 'Voit uniquement ses propres comptes.', roleHintADMIN: 'Reçoit l’argent, voit les dettes et décide des prêts.',
-    roleHintSUPERADMIN: 'Voit tout, gère les comptes et fixe les règles.', PENDING: 'À accepter', approvePartner: 'Accepter comme partenaire', approveAdmin: 'Accepter comme admin', approveHint: 'Cette personne s’est inscrite elle-même. Vérifiez que vous la connaissez avant de l’accepter.', approved: 'Compte accepté', INVITED: 'Invité', ACTIVE: 'Actif', SUSPENDED: 'Suspendu', linkTitle: 'Lien d’accès', linkHint: 'Envoyez ce lien à {{name}} en privé. Il fonctionne une seule fois et expire le {{date}}.', newLink: 'Créer un lien d’accès', suspend: 'Suspendre le compte', activate: 'Réactiver le compte',
+    roleHintSUPERADMIN: 'Voit tout, gère les comptes et fixe les règles.', PENDING: 'À accepter', approvePartner: 'Accepter comme partenaire', approveSuper: 'Accepter comme superadmin', approveSuperHint: 'Cette personne verra tout et gérera les comptes et les règles.', approveAdmin: 'Accepter comme admin', approveHint: 'Cette personne s’est inscrite elle-même. Vérifiez que vous la connaissez avant de l’accepter.', approved: 'Compte accepté', INVITED: 'Invité', ACTIVE: 'Actif', SUSPENDED: 'Suspendu', linkTitle: 'Lien d’accès', linkHint: 'Envoyez ce lien à {{name}} en privé. Il fonctionne une seule fois et expire le {{date}}.', newLink: 'Créer un lien d’accès', suspend: 'Suspendre le compte', activate: 'Réactiver le compte',
     suspendTitle: 'Suspendre ce compte ?', suspendHint: '{{name}} sera déconnecté et ne pourra plus se connecter.', makeAdmin: 'Passer en admin', makeSuper: 'Passer en superadmin', roleTitle: 'Changer le rôle de {{name}} ?', changeRole: 'Changer le rôle', newRole: 'Nouveau rôle', reason: 'Motif', reasonHint: 'Conservé dans le journal d’audit.', code: 'Code de votre application d’authentification', codeHint: 'Nécessaire pour nommer un superadmin.', roleNote: '{{name}} sera déconnecté. Son épargne, ses prêts et son historique restent inchangés.', recorded: 'Enregistré par cette personne', edit: 'Modifier', none: 'Aucun résultat', lastLogin: 'Dernière connexion', never: 'Jamais', contactNeeded: 'Entrez un téléphone ou un e-mail', receive: 'Encaisser', create: 'Créer le compte',
   },
   ops: { reverse: 'Annuler l’opération', reverseTitle: 'Annuler {{reference}} ?', reverseHint: 'Une opération inverse sera enregistrée. L’original reste visible dans l’historique.', reversed: 'Opération annulée', type: 'Type', searchRef: 'Référence exacte' },
@@ -115,6 +124,7 @@ export const fr = {
     audit: 'Journal des actions', auditHint: 'Qui a fait quoi, et quand.', system: 'Système',
   },
   audit: {
+    CHALLENGE_STARTED: 'Confirmation lancée', CHALLENGE_APPROVED: 'Confirmation approuvée', CHALLENGE_REFUSED: 'Confirmation refusée', CHALLENGE_CANCELLED: 'Confirmation annulée',
     OPERATION_FAILED: 'Opération échouée, à vérifier',
     REPORT_EXPORTED: 'Rapport téléchargé',
     SUPERADMIN_REGISTERED: 'Superadmin inscrit',
@@ -184,7 +194,7 @@ export const fr = {
     savings: { q: 'Que représente mon épargne ?', a: 'C’est le total de vos cotisations confirmées. Un prêt ne la diminue pas, et un remboursement ne l’augmente pas.' },
     where: { q: 'Où va l’argent que je cotise ?', a: 'Il rejoint la caisse du groupe. Cette caisse sert à prêter aux partenaires. Votre part reste écrite à votre nom, avec un reçu pour chaque cotisation.' },
     pending: { q: 'Pourquoi un paiement est-il en attente ?', a: 'Vous l’avez annoncé, mais un admin doit confirmer qu’il a reçu l’argent. Tant que ce n’est pas fait, il ne compte ni dans votre épargne ni dans vos remboursements.' },
-    limit: { q: 'Comment savoir si j’ai droit à un prêt ?', a: 'Le serveur vérifie la durée maximale, le nombre de prêts ouverts et, si le superadmin l’a fixé, un plafond selon votre épargne. Le superadmin décide ensuite, selon l’argent disponible dans la caisse.' },
+    limit: { q: 'Comment savoir si j’ai droit à un prêt ?', a: 'Le serveur vérifie la durée maximale, le nombre de prêts ouverts et, si le superadmin l’a fixé, un plafond selon votre épargne. Un admin décide ensuite, selon l’argent disponible dans la caisse, et jamais sur son propre prêt.' },
     interest: { q: 'Comment les intérêts sont-ils calculés ?', a: 'Chaque mois, sur le capital qui reste à rembourser, jamais sur les intérêts. Une part va au groupe et une part à la société. Plus vous remboursez de capital, moins le mois suivant coûte.' },
     early: { q: 'Puis-je rembourser plus tôt ?', a: 'Oui, en partie ou en totalité, à tout moment et sans frais. Les intérêts déjà comptés restent dus, et les mois suivants coûtent moins ou rien.' },
     late: { q: 'Que se passe-t-il si je paie en retard ?', a: 'Le prêt est marqué en retard dès le lendemain de l’échéance. Il n’y a pas d’amende, mais les intérêts continuent chaque mois sur le capital restant.' },
@@ -200,7 +210,7 @@ export const fr = {
     title: 'Notifications', empty: 'Aucune notification',
     CONTRIBUTION_POSTED: 'Votre cotisation de {{amount}} est confirmée.', REPAYMENT_POSTED: 'Votre remboursement de {{amount}} est confirmé.', OPERATION_REVERSED: 'L’opération {{reference}} de {{amount}} a été annulée.', LOAN_SUBMITTED: 'Nouvelle demande de prêt de {{amount}}.', LOAN_APPROVED: 'Votre prêt de {{amount}} est accordé.', LOAN_REJECTED: 'Votre demande {{reference}} est refusée : {{reason}}', LOAN_CANCELLED: 'L’accord du prêt {{reference}} a été retiré : {{reason}}',
     LOAN_DISBURSED: 'Votre prêt de {{amount}} est versé.', LOAN_REPAID: 'Le prêt {{reference}} est entièrement remboursé. Merci !', REQUEST_SUBMITTED: 'Un partenaire annonce un paiement de {{amount}}.', REQUEST_REJECTED: 'Votre paiement annoncé de {{amount}} est refusé : {{reason}}', REPAYMENT_DUE: 'Paiement de {{amount}} à faire avant le {{dueOn}}.', REPAYMENT_OVERDUE: 'Paiement de {{amount}} en retard, attendu le {{dueOn}}.',
-    ACCOUNT_REQUESTED: '{{name}} demande un compte.', NEW_DEVICE: 'Connexion depuis un nouvel appareil. Si ce n’est pas vous, changez votre mot de passe.', PASSWORD_CHANGED: 'Votre mot de passe a été changé.', CHALLENGE_PENDING: 'Une opération de {{amount}} attend votre approbation.', CHALLENGE_APPROVED: 'Une opération de {{amount}} a été approuvée. Confirmez-la.', ROLE_CHANGED: 'Votre rôle est maintenant {{after}}.',
+    ACCOUNT_REQUESTED: '{{name}} demande un compte.', NEW_DEVICE: 'Connexion depuis un nouvel appareil. Si ce n’est pas vous, changez votre mot de passe.', PASSWORD_CHANGED: 'Votre mot de passe a été changé.', CHALLENGE_PENDING: 'Une opération de {{amount}} attend votre approbation.', CHALLENGE_APPROVED: 'Une opération de {{amount}} a été approuvée. Confirmez-la.', CHANGE_ALERT: '{{by}} : {{action}}{{reference}}', ROLE_CHANGED: 'Votre rôle est maintenant {{after}}.',
   },
   error: {
     QUOTE_EXPIRED: 'Cette estimation n’est plus valable. Fermez et vérifiez la nouvelle.', TERMS_CHANGED: 'Les règles de prêt viennent de changer. Fermez et lisez les nouvelles conditions avant de demander.', TERMS_MISSING: 'Cette ancienne demande n’a pas de conditions enregistrées. Refusez-la et demandez au partenaire d’en faire une nouvelle.',

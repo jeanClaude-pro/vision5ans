@@ -28,6 +28,7 @@ export function Notifications() {
   const mine = (n: Item) => !['LOAN_SUBMITTED', 'REQUEST_SUBMITTED', 'ACCOUNT_REQUESTED'].includes(n.type) && !n.params.staff
   const target = (n: Item) => {
     const base = mine(n) ? personalBase(user.role) : ''
+    if (n.type === 'CHANGE_ALERT') return '/control'
     if (n.params.challengeId) return n.params.staff ? (user.role === 'ADMIN' ? '/' : '/collect') : base || '/'
     if (n.params.userId) return `/people/${n.params.userId}`
     if (n.params.loanId) return `${base}/loans/${n.params.loanId}`
@@ -41,6 +42,7 @@ export function Notifications() {
       ...(amount && currency ? { amount: formatMoney(amount, currency as Currency) } : {}),
       ...(dueOn ? { dueOn: formatDay(dueOn) } : {}),
       ...(n.params.after ? { after: t(`role.${n.params.after}` as 'role.PARTNER') } : {}),
+      ...(n.type === 'CHANGE_ALERT' ? { action: t(`audit.${n.params.action}` as 'audit.ROLE_CHANGED'), reference: n.params.reference ? ` · ${n.params.reference}` : '' } : {}),
     })
   }
   return (

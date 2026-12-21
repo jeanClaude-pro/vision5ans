@@ -27,9 +27,10 @@ export function Collect() {
   }, [text])
 
   const today = useApi<Today>('/collect/today')
-  const requests = useApi<{ items: PaymentRequest[] }>('/collect/requests')
+  // The badge counts every waiting payment, not only the first page.
+  const requests = useApi<{ items: PaymentRequest[]; total: number }>('/collect/requests', { limit: 1 })
   const partners = useApi<Page<PartnerRow>>('/collect/partners', { page, ...(search ? { search } : {}), ...(debt === 'debt' ? { debt: '1' } : {}) })
-  const waiting = requests.data?.items.length ?? 0
+  const waiting = requests.data?.total ?? 0
   return (
     <>
       <PageTitle title={t('collect.title')} />

@@ -85,6 +85,15 @@ export const en: Locale = {
     scanTitle: 'Scan a code', scanHint: 'Scan the code on the staff member’s screen, or their card.', manual: 'Staff reference', staffOnly: 'This code is not a staff card or an operation for you.',
     kindCONTRIBUTION: 'Contribute', kindREPAYMENT: 'Repay a loan', with: 'Staff', startedBy: 'Started by',
   },
+  workspace: {
+    personal: 'You are in My space: your own savings, loans and repayments.', manage: 'You are in Management: you are working on the members’ money and accounts.',
+    toPersonal: 'Go to My space', toManage: 'Go to Management',
+  },
+  rule: {
+    title: 'How a loan is repaid', body: 'You repay the amount borrowed plus {{rate}} per month on what is still owed.',
+    startFULL_MONTH: 'Interest starts the day the money is handed to you: the first month is owed from that day.', startDAILY: 'Interest starts the day the money is handed to you and is counted day by day.',
+    example: 'Example: borrow {{amount}} for one month, repay {{total}} ({{interest}} of interest).',
+  },
   scan: {
     title: 'Scan a card', hint: 'Place the partner’s QR code inside the frame.', denied: 'The camera is blocked. Allow it in the browser or enter the reference.', missing: 'No camera available. Enter the reference.', manual: 'Partner reference', open: 'Open',
     unknown: 'This code does not match any partner.',
@@ -102,7 +111,7 @@ export const en: Locale = {
   },
   people: {
     title: 'People', add: 'Add a person', name: 'Full name', phone: 'Phone', phoneHint: 'With the country code, for example +243 970 000 000', email: 'Email', role: 'Role', roleHintPARTNER: 'Sees only their own accounts.', roleHintADMIN: 'Receives money, sees debts and decides on loans.',
-    roleHintSUPERADMIN: 'Sees everything, manages accounts and sets the rules.', PENDING: 'To accept', approvePartner: 'Accept as partner', approveAdmin: 'Accept as admin', approveHint: 'This person registered on their own. Make sure you know them before accepting.', approved: 'Account accepted', INVITED: 'Invited', ACTIVE: 'Active', SUSPENDED: 'Suspended', linkTitle: 'Access link', linkHint: 'Send this link to {{name}} privately. It works once and expires on {{date}}.', newLink: 'Create an access link', suspend: 'Suspend account', activate: 'Reactivate account',
+    roleHintSUPERADMIN: 'Sees everything, manages accounts and sets the rules.', PENDING: 'To accept', approvePartner: 'Accept as partner', approveSuper: 'Accept as superadmin', approveSuperHint: 'They will see everything and manage accounts and rules.', approveAdmin: 'Accept as admin', approveHint: 'This person registered on their own. Make sure you know them before accepting.', approved: 'Account accepted', INVITED: 'Invited', ACTIVE: 'Active', SUSPENDED: 'Suspended', linkTitle: 'Access link', linkHint: 'Send this link to {{name}} privately. It works once and expires on {{date}}.', newLink: 'Create an access link', suspend: 'Suspend account', activate: 'Reactivate account',
     suspendTitle: 'Suspend this account?', suspendHint: '{{name}} will be signed out and unable to sign in.', makeAdmin: 'Make admin', makeSuper: 'Make superadmin', roleTitle: 'Change the role of {{name}}?', changeRole: 'Change role', newRole: 'New role', reason: 'Reason', reasonHint: 'Kept in the audit log.', code: 'Code from your authenticator app', codeHint: 'Needed to make someone superadmin.', roleNote: '{{name}} will be signed out. Their savings, loans and history stay as they are.', recorded: 'Recorded by this person', edit: 'Edit', none: 'No results', lastLogin: 'Last sign-in', never: 'Never', contactNeeded: 'Enter a phone number or an email', receive: 'Receive money', create: 'Create account',
   },
   ops: { reverse: 'Reverse operation', reverseTitle: 'Reverse {{reference}}?', reverseHint: 'An opposite operation will be recorded. The original stays visible in the history.', reversed: 'Operation reversed', type: 'Type', searchRef: 'Exact reference' },
@@ -117,6 +126,7 @@ export const en: Locale = {
     audit: 'Activity log', auditHint: 'Who did what, and when.', system: 'System',
   },
   audit: {
+    CHALLENGE_STARTED: 'Confirmation started', CHALLENGE_APPROVED: 'Confirmation approved', CHALLENGE_REFUSED: 'Confirmation refused', CHALLENGE_CANCELLED: 'Confirmation cancelled',
     OPERATION_FAILED: 'Operation failed, to check',
     REPORT_EXPORTED: 'Report downloaded',
     SUPERADMIN_REGISTERED: 'Superadmin registered',
@@ -186,7 +196,7 @@ export const en: Locale = {
     savings: { q: 'What are my savings?', a: 'The total of your confirmed contributions. A loan does not reduce them, and a repayment does not increase them.' },
     where: { q: 'Where does the money I contribute go?', a: 'It joins the group’s till, which is used to lend to partners. Your part stays recorded in your name, with a receipt for every contribution.' },
     pending: { q: 'Why is a payment pending?', a: 'You announced it, but an admin must confirm they received the money. Until then it counts neither in your savings nor in your repayments.' },
-    limit: { q: 'How do I know if I can get a loan?', a: 'The server checks the longest duration, the number of open loans and, if the superadmin set one, a ceiling based on your savings. The superadmin then decides, depending on the money available in the till.' },
+    limit: { q: 'How do I know if I can get a loan?', a: 'The server checks the longest duration, the number of open loans and, if the superadmin set one, a ceiling based on your savings. An admin then decides, depending on the money available in the till, and never on their own loan.' },
     interest: { q: 'How is interest calculated?', a: 'Every month, on the principal still to repay, never on interest. One part goes to the group and one part to the company. The more principal you repay, the less the next month costs.' },
     early: { q: 'Can I repay early?', a: 'Yes, partly or fully, at any time and with no fee. Interest already charged is still due, and the following months cost less or nothing.' },
     late: { q: 'What happens if I pay late?', a: 'The loan is marked overdue from the day after the due date. There is no fine, but interest continues every month on the principal left.' },
@@ -202,7 +212,7 @@ export const en: Locale = {
     title: 'Notifications', empty: 'No notifications',
     CONTRIBUTION_POSTED: 'Your contribution of {{amount}} is confirmed.', REPAYMENT_POSTED: 'Your repayment of {{amount}} is confirmed.', OPERATION_REVERSED: 'Operation {{reference}} of {{amount}} was reversed.', LOAN_SUBMITTED: 'New loan request of {{amount}}.', LOAN_APPROVED: 'Your loan of {{amount}} is approved.', LOAN_REJECTED: 'Your request {{reference}} was rejected: {{reason}}', LOAN_CANCELLED: 'The approval of loan {{reference}} was withdrawn: {{reason}}',
     LOAN_DISBURSED: 'Your loan of {{amount}} has been paid out.', LOAN_REPAID: 'Loan {{reference}} is fully repaid. Thank you!', REQUEST_SUBMITTED: 'A partner announced a payment of {{amount}}.', REQUEST_REJECTED: 'Your announced payment of {{amount}} was rejected: {{reason}}', REPAYMENT_DUE: 'Payment of {{amount}} due by {{dueOn}}.', REPAYMENT_OVERDUE: 'Payment of {{amount}} is late, expected on {{dueOn}}.',
-    ACCOUNT_REQUESTED: '{{name}} is asking for an account.', NEW_DEVICE: 'Sign-in from a new device. If it was not you, change your password.', PASSWORD_CHANGED: 'Your password was changed.', CHALLENGE_PENDING: 'An operation of {{amount}} is waiting for your approval.', CHALLENGE_APPROVED: 'An operation of {{amount}} was approved. Confirm it.', ROLE_CHANGED: 'Your role is now {{after}}.',
+    ACCOUNT_REQUESTED: '{{name}} is asking for an account.', NEW_DEVICE: 'Sign-in from a new device. If it was not you, change your password.', PASSWORD_CHANGED: 'Your password was changed.', CHALLENGE_PENDING: 'An operation of {{amount}} is waiting for your approval.', CHALLENGE_APPROVED: 'An operation of {{amount}} was approved. Confirm it.', CHANGE_ALERT: '{{by}}: {{action}}{{reference}}', ROLE_CHANGED: 'Your role is now {{after}}.',
   },
   error: {
     QUOTE_EXPIRED: 'This estimate is no longer valid. Close it and check the new one.', TERMS_CHANGED: 'The loan rules have just changed. Close this and read the new terms before requesting.', TERMS_MISSING: 'This older request has no recorded terms. Reject it and ask the partner to send a new one.',

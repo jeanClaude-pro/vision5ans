@@ -8,21 +8,23 @@ import { PaymentSheet } from '../../components/MoneyFlow'
 import { Button, ButtonLink, Empty, ErrorNote, Loaded, PageTitle, Sheet } from '../../components/ui'
 import { useApi } from '../../lib/api'
 import { formatRate } from '../../lib/format'
-import type { Loan, LoanPolicy } from '../../lib/types'
+import type { Loan, LoanPolicy, LoanRuleInfo } from '../../lib/types'
+import { LoanRule } from './LoanRule'
 import { useAction } from '../../lib/useAction'
 import { usePersonalPath } from '../../lib/workspace'
 
 export function PartnerLoans() {
   const { t } = useTranslation()
   const personal = usePersonalPath()
-  const query = useApi<{ items: Loan[]; policy: LoanPolicy | null; approverAvailable: boolean }>('/partner/loans')
+  const query = useApi<{ items: Loan[]; policy: LoanPolicy | null; rule: LoanRuleInfo | null; approverAvailable: boolean }>('/partner/loans')
   const ask = <ButtonLink to={personal('/loans/new')} icon={Plus}>{t('loan.ask')}</ButtonLink>
   return (
     <>
       <PageTitle title={t('loan.mine')} />
       <Loaded query={query}>
-        {({ items, policy, approverAvailable }) => (
+        {({ items, policy, rule, approverAvailable }) => (
           <div className="space-y-5">
+            {rule && <LoanRule rule={rule} />}
             {!approverAvailable && items.some((l) => l.status === 'SUBMITTED' || l.status === 'APPROVED') && <p role="status" className="rounded-2xl bg-notice-tint px-4 py-3 text-sm font-medium text-notice">{t('loan.noApprover')}</p>}
             <p className="text-[0.9375rem] text-muted">{policy ? t('loan.limit', { count: policy.maxTermMonths, rate: formatRate(policy.rateBps) }) : t('loan.locked')}</p>
             {items.length > 0 && policy && ask}

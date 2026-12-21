@@ -9,18 +9,19 @@ import { Button, Card, Empty, ErrorNote, Explain, Input, Loaded, PageTitle, Rows
 import { ApiError, send, useApi } from '../../lib/api'
 import { errorText } from '../../lib/errors'
 import { formatDay, formatMoney, formatRate, parseAmount } from '../../lib/format'
-import type { Currency, LoanPolicy, Quote } from '../../lib/types'
+import type { Currency, LoanPolicy, LoanRuleInfo, Quote } from '../../lib/types'
+import { LoanRule } from './LoanRule'
 import { useMe } from '../../stores/session'
 import { usePersonalPath } from '../../lib/workspace'
 
 export function LoanRequest() {
   const personal = usePersonalPath()
   const { t } = useTranslation()
-  const query = useApi<{ policy: LoanPolicy | null }>('/partner/loans')
+  const query = useApi<{ policy: LoanPolicy | null; rule: LoanRuleInfo | null }>('/partner/loans')
   return (
     <div className="mx-auto max-w-2xl">
       <PageTitle title={t('loan.ask')} back={personal('/loans')} />
-      <Loaded query={query}>{({ policy }) => (policy ? <Form policy={policy} /> : <Empty icon={Lock} title={t('loan.locked')} />)}</Loaded>
+      <Loaded query={query}>{({ policy, rule }) => (policy ? <div className="space-y-6">{rule && <LoanRule rule={rule} />}<Form policy={policy} /></div> : <Empty icon={Lock} title={t('loan.locked')} />)}</Loaded>
     </div>
   )
 }
