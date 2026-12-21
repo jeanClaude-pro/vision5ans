@@ -11,19 +11,22 @@ import { errorText } from '../../lib/errors'
 import { formatDay, formatMoney, formatRate, parseAmount } from '../../lib/format'
 import type { Currency, LoanPolicy, Quote } from '../../lib/types'
 import { useMe } from '../../stores/session'
+import { usePersonalPath } from '../../lib/workspace'
 
 export function LoanRequest() {
+  const personal = usePersonalPath()
   const { t } = useTranslation()
   const query = useApi<{ policy: LoanPolicy | null }>('/partner/loans')
   return (
     <div className="mx-auto max-w-2xl">
-      <PageTitle title={t('loan.ask')} back="/loans" />
+      <PageTitle title={t('loan.ask')} back={personal('/loans')} />
       <Loaded query={query}>{({ policy }) => (policy ? <Form policy={policy} /> : <Empty icon={Lock} title={t('loan.locked')} />)}</Loaded>
     </div>
   )
 }
 
 function Form({ policy }: { policy: LoanPolicy }) {
+  const personal = usePersonalPath()
   const { t } = useTranslation()
   const { user } = useMe()
   const navigate = useNavigate()
@@ -107,7 +110,7 @@ function Form({ policy }: { policy: LoanPolicy }) {
           rows={[[t('loan.term'), t('loan.months', { count: review.termMonths })], [t('loan.estimate'), money(review.interest)], [t('loan.total'), money(review.total)], [t('quote.last'), formatDay(review.lastDueOn)], purpose.trim() ? [t('loan.purposeShort'), purpose.trim()] : null]}
           confirm={t('loan.send')} done={t('loan.sent')} doneHint={t('loan.sentHint')} url="/partner/loans"
           body={{ quoteId: review.id, accepted: true, ...(purpose.trim() ? { purpose: purpose.trim() } : {}) }}
-          onClose={() => { setReview(null); void query.refetch() }} onFinished={() => void navigate('/loans')}
+          onClose={() => { setReview(null); void query.refetch() }} onFinished={() => void navigate(personal('/loans'))}
         />
       )}
     </form>

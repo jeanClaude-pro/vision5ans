@@ -11,8 +11,8 @@ import { errorText } from '../lib/errors'
 type Variant = 'primary' | 'secondary' | 'quiet' | 'danger'
 const button = (variant: Variant, className?: string) =>
   cx(
-    'inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 text-[0.9375rem] font-semibold transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50',
-    variant === 'primary' && 'bg-brand text-on-brand hover:opacity-90',
+    'inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 text-[0.9375rem] font-semibold transition duration-200 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50',
+    variant === 'primary' && 'bg-brand text-on-brand shadow-[0_10px_24px_-12px_var(--brand)] hover:-translate-y-0.5 hover:brightness-110',
     variant === 'secondary' && 'border border-line bg-surface text-ink hover:bg-sunken',
     variant === 'quiet' && 'text-brand hover:bg-tint',
     variant === 'danger' && 'bg-danger-tint text-danger hover:opacity-85',
@@ -44,7 +44,7 @@ export function IconButton({ label, icon: Icon, className, ...props }: ButtonHTM
 }
 
 export const Card = ({ className, children }: { className?: string; children: ReactNode }) => (
-  <div className={cx('rounded-3xl border border-line bg-surface p-5 shadow-card', className)}>{children}</div>
+  <div className={cx('card-surface rounded-3xl border border-line/90 bg-surface p-4 shadow-card sm:p-5', className)}>{children}</div>
 )
 
 export function Section({ title, hint, action, children, className }: { title: string; hint?: string; action?: ReactNode; children: ReactNode; className?: string }) {
@@ -66,13 +66,13 @@ export const SectionLink = ({ to, children }: { to: string; children: ReactNode 
 export function PageTitle({ title, back, action }: { title: string; back?: string; action?: ReactNode }) {
   const { t } = useTranslation()
   return (
-    <header className="mb-6 flex min-h-11 items-center gap-2">
+    <header className="mb-6 flex min-h-11 items-center gap-2 sm:mb-7">
       {back && (
         <Link to={back} aria-label={t('common.back')} className="-ml-2 grid size-11 shrink-0 place-items-center rounded-full hover:bg-sunken">
           <ArrowLeft className="size-5" aria-hidden />
         </Link>
       )}
-      <h1 className="min-w-0 flex-1 text-2xl font-bold tracking-tight">{title}</h1>
+      <h1 className="min-w-0 flex-1 text-2xl font-extrabold tracking-[-0.025em] sm:text-3xl">{title}</h1>
       {action}
     </header>
   )

@@ -73,7 +73,7 @@ test('money operations are blocked without a connection', async ({ browser }) =>
 })
 
 test('a partner reads the whole cost before asking for a loan, then follows it', async ({ browser }) => {
-  const boss = await signIn(browser, 'boss')
+  const admin = await signIn(browser, 'admin')
   // Esther already has a request in progress, so a new one is explained and refused by the server.
   const esther = await signIn(browser, 'esther')
   await esther.goto('/loans/new')
@@ -82,12 +82,12 @@ test('a partner reads the whole cost before asking for a loan, then follows it',
   await expect(esther.getByText('Vous ne pouvez pas demander ce prêt')).toBeVisible()
   await expect(esther.getByRole('button', { name: 'Continuer' })).toBeDisabled()
 
-  await boss.goto('/loans')
-  await boss.getByRole('link', { name: /Esther Kabeya/ }).click()
-  await boss.getByRole('button', { name: 'Refuser' }).click()
-  await boss.getByLabel('Motif').fill('Dossier incomplet')
-  await boss.getByRole('dialog').getByRole('button', { name: 'Refuser' }).click()
-  await expect(boss.getByText('C’est fait')).toBeVisible()
+  await admin.goto('/loans')
+  await admin.getByRole('link', { name: /Esther Kabeya/ }).click()
+  await admin.getByRole('button', { name: 'Refuser' }).click()
+  await admin.getByLabel('Motif').fill('Dossier incomplet')
+  await admin.getByRole('dialog').getByRole('button', { name: 'Refuser' }).click()
+  await expect(admin.getByText('C’est fait')).toBeVisible()
 
   await esther.reload()
   await esther.getByLabel('Montant (USD)').fill('800')
@@ -103,18 +103,19 @@ test('a partner reads the whole cost before asking for a loan, then follows it',
   await expect(esther.getByText(/est refusée\s: Dossier incomplet/)).toBeVisible()
 })
 
-test('the superadmin approves and pays out a loan, the partner sees it', async ({ browser }) => {
+test('an admin approves and pays out a loan, the superadmin checks the books, the partner sees it', async ({ browser }) => {
+  const desk = await signIn(browser, 'admin')
+  await desk.goto('/loans')
+  await desk.getByRole('link', { name: /Esther Kabeya/ }).first().click()
+  await desk.getByRole('button', { name: 'Accorder le prêt' }).click()
+  await desk.getByRole('dialog').getByRole('button', { name: 'Accorder le prêt' }).click()
+  await expect(desk.getByText('Prêt accordé')).toBeVisible()
+  await desk.getByRole('button', { name: 'Terminer' }).click()
+  await desk.getByRole('button', { name: 'Confirmer le versement' }).click()
+  await desk.getByRole('button', { name: 'Continuer' }).click()
+  await desk.getByRole('dialog').getByRole('button', { name: 'Confirmer le versement' }).click()
+  await expect(desk.getByText('Prêt versé')).toBeVisible()
   const boss = await signIn(browser, 'boss')
-  await boss.goto('/loans')
-  await boss.getByRole('link', { name: /Esther Kabeya/ }).first().click()
-  await boss.getByRole('button', { name: 'Accorder le prêt' }).click()
-  await boss.getByRole('dialog').getByRole('button', { name: 'Accorder le prêt' }).click()
-  await expect(boss.getByText('Prêt accordé')).toBeVisible()
-  await boss.getByRole('button', { name: 'Terminer' }).click()
-  await boss.getByRole('button', { name: 'Confirmer le versement' }).click()
-  await boss.getByRole('button', { name: 'Continuer' }).click()
-  await boss.getByRole('dialog').getByRole('button', { name: 'Confirmer le versement' }).click()
-  await expect(boss.getByText('Prêt versé')).toBeVisible()
   await boss.goto('/control')
   await boss.getByRole('button', { name: 'Vérifier maintenant' }).click()
   await expect(boss.getByText('Tous les soldes concordent')).toBeVisible()
@@ -173,4 +174,14 @@ test('each role stays in its own area, in both languages', async ({ browser }) =
   await page.getByRole('radio', { name: 'English' }).check()
   await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible()
   await page.getByRole('radio', { name: 'Français' }).check()
+})
+
+test('a superadmin has a personal space next to management', async ({ browser }) => {
+  const boss = await signIn(browser, 'boss')
+  await boss.getByRole('link', { name: 'Mon espace' }).first().click()
+  await expect(boss).toHaveURL(/\/me$/)
+  await boss.goto('/me/loans')
+  await expect(boss.locator('main h1')).toBeVisible()
+  await boss.getByRole('link', { name: 'Gestion' }).first().click()
+  await expect(boss).toHaveURL(/\/$/)
 })

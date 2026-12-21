@@ -27,11 +27,11 @@ export function Profile() {
   const { run, busy } = useAction()
   return (
     <>
-      <PageTitle title={t('profile.title')} />
+      <PageTitle title={t('profile.title')} action={<Button variant="danger" icon={LogOut} className="min-h-10 rounded-xl px-3 sm:px-4" onClick={() => void logout().catch(() => undefined)}>{t('profile.logout')}</Button>} />
       <div className="grid gap-x-8 gap-y-8 lg:grid-cols-2">
         <div className="min-w-0 space-y-8">
           <Card><p className="text-xl font-bold tracking-tight">{user.fullName}</p><p className="mt-1 text-muted">{user.reference} · {t(`role.${user.role}`)}</p>{(user.phone ?? user.email) && <p className="text-muted">{user.phone ?? user.email}</p>}</Card>
-          {user.role === 'PARTNER' && <Section title={t('profile.card')}><MembershipCard /></Section>}
+          <Section title={t('profile.card')}><MembershipCard /></Section>
         </div>
         <div className="min-w-0 space-y-8">
           <Section title={t('profile.preferences')}>
@@ -64,7 +64,6 @@ export function Profile() {
               )}
             </Loaded>
           </Section>
-          <Button variant="danger" icon={LogOut} className="w-full" onClick={() => void logout().catch(() => undefined)}>{t('profile.logout')}</Button>
         </div>
       </div>
       {sheet === 'password' && <PasswordSheet onClose={() => setSheet(null)} />}

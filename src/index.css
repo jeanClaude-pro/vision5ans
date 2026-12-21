@@ -29,7 +29,7 @@
 
 :root {
   color-scheme: light;
-  --ground: #f8faf7;
+  --ground: #f6f9f6;
   --surface: #ffffff;
   --sunken: #eef2ed;
   --line: #dfe5de;
@@ -74,7 +74,10 @@
     min-width: 20rem;
     min-height: 100dvh;
     margin: 0;
-    background: var(--ground);
+    background:
+      radial-gradient(circle at 92% 2%, rgb(16 185 129 / 0.075), transparent 28rem),
+      radial-gradient(circle at 8% 88%, rgb(212 175 55 / 0.045), transparent 24rem),
+      var(--ground);
     color: var(--ink);
     font-family: 'Inter Variable', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
@@ -109,6 +112,31 @@
   .money {
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+  }
+
+  .app-shell { isolation: isolate; }
+  .app-sidebar { box-shadow: 1rem 0 3rem -2.6rem rgb(6 78 59 / 0.35); }
+  .card-surface { transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease; }
+  .card-surface:hover { border-color: color-mix(in srgb, var(--brand) 18%, var(--line)); box-shadow: 0 1px 2px rgb(17 24 39 / 0.04), 0 16px 36px -24px rgb(6 78 59 / 0.28); }
+
+  .auth-panel {
+    background:
+      radial-gradient(circle at 100% 0%, rgb(16 185 129 / 0.1), transparent 22rem),
+      var(--ground);
+  }
+  .auth-hero { background: linear-gradient(145deg, #043c2e 0%, #064e3b 48%, #08765a 100%); }
+  .auth-orb { position: absolute; border-radius: 999px; filter: blur(1px); pointer-events: none; }
+  .auth-orb-one { width: 30rem; height: 30rem; right: -12rem; top: -11rem; background: rgb(52 211 153 / 0.16); }
+  .auth-orb-two { width: 24rem; height: 24rem; left: -12rem; bottom: -10rem; border: 1px solid rgb(255 255 255 / 0.12); background: rgb(255 255 255 / 0.035); }
+
+  @media (width < 64rem) {
+    .auth-card { border: 1px solid var(--line); border-radius: 2rem; background: color-mix(in srgb, var(--surface) 92%, transparent); padding: 1.5rem; box-shadow: var(--shadow-card); backdrop-filter: blur(16px); }
+  }
+
+  @media (width <= 23rem) {
+    .app-main { padding-inline: 0.75rem; }
+    .card-surface { border-radius: 1.25rem; padding: 1rem; }
+    .app-bottom-nav span { letter-spacing: -0.01em; }
   }
 
   dialog.sheet {

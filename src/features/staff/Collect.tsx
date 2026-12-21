@@ -2,6 +2,7 @@ import { ChevronRight, Inbox, ScanLine, Search, UsersRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import { StaffConfirmations } from '../../components/Confirmations'
 import { Scanner } from '../../components/Scanner'
 import { Badge, Button, Card, Empty, Input, Loaded, PageTitle, Pager, Segmented, Skeleton } from '../../components/ui'
 import { useApi } from '../../lib/api'
@@ -34,6 +35,7 @@ export function Collect() {
       <PageTitle title={t('collect.title')} />
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
         <div className="space-y-3 lg:order-2">
+          <StaffConfirmations />
           {waiting > 0 && (
             <Link to="/requests" className="flex min-h-14 items-center gap-3 rounded-2xl bg-notice-tint px-4 font-medium text-notice">
               <Inbox className="size-5" aria-hidden /><span className="flex-1">{t('collect.toConfirm', { count: waiting })}</span><ChevronRight className="size-5" aria-hidden />

@@ -16,10 +16,11 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /**
  * Sends one money operation. Success is only shown once the server confirms it. The key is kept for
- * the whole life of the operation, so pressing again can never record it twice.
+ * the whole life of the operation, so pressing again can never record it twice. `fixedKey`: a key the
+ * server derives itself (an in-person confirmation), so every device asks about the same operation.
  */
-export function useMoneyAction<T>(url: string, body: unknown) {
-  const key = useRef<string>(undefined)
+export function useMoneyAction<T>(url: string, body: unknown, fixedKey?: string) {
+  const key = useRef<string | undefined>(fixedKey)
   const [state, setState] = useState<MoneyState<T>>({ step: 'idle' })
 
   useEffect(() => {

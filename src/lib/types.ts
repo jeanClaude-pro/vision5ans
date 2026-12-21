@@ -67,3 +67,14 @@ export interface PartnerRow {
   debts: { currency: Currency; amount: Money }[]
 }
 export interface AccessLink { url: string; expiresAt: string }
+
+/** An in-person operation agreed by both people (see server challenge.service.ts). Both see these same fields. */
+export interface Challenge {
+  id: string; code: string; kind: 'CONTRIBUTION' | 'REPAYMENT' | 'DISBURSEMENT'
+  status: 'PENDING' | 'APPROVED' | 'EXECUTING' | 'DONE' | 'REFUSED' | 'CANCELLED' | 'FAILED' | 'EXPIRED'
+  startedBy: 'STAFF' | 'HOLDER'; currency: Currency; amount: Money; method: Method; externalRef: string | null
+  loan: { id: string; reference: string | null } | null; partner: Person; staff: Person
+  expiresAt: string; approvedAt: string | null; operationId: string | null; failure: string | null
+  /** Only in the answer that creates it, for the QR code on staff's screen. */
+  token?: string
+}

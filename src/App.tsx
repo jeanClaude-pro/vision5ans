@@ -130,9 +130,16 @@ const router = createBrowserRouter([
     children: [
       { path: '/', element: For({ PARTNER: <PartnerHome />, ADMIN: <Collect />, SUPERADMIN: <Overview /> }) },
       { path: '/savings', element: For({ PARTNER: <Savings /> }) },
-      { path: '/loans', element: For({ PARTNER: <PartnerLoans />, SUPERADMIN: <AdminLoans /> }) },
+      { path: '/loans', element: For({ PARTNER: <PartnerLoans />, ADMIN: <AdminLoans />, SUPERADMIN: <AdminLoans /> }) },
       { path: '/loans/new', element: For({ PARTNER: <LoanRequest /> }) },
-      { path: '/loans/:id', element: For({ PARTNER: <PartnerLoan />, SUPERADMIN: <AdminLoan /> }) },
+      { path: '/loans/:id', element: For({ PARTNER: <PartnerLoan />, ADMIN: <AdminLoan />, SUPERADMIN: <AdminLoan /> }) },
+      // Mon espace: the personal space of admins and superadmins, the same pages a partner has.
+      { path: '/me', element: staff(<PartnerHome />) },
+      { path: '/me/savings', element: staff(<Savings />) },
+      { path: '/me/loans', element: staff(<PartnerLoans />) },
+      { path: '/me/loans/new', element: staff(<LoanRequest />) },
+      { path: '/me/loans/:id', element: staff(<PartnerLoan />) },
+      { path: '/me/activity', element: staff(<PartnerActivity />) },
       { path: '/activity', element: For({ PARTNER: <PartnerActivity />, ADMIN: <MyCollections />, SUPERADMIN: <AdminOperations /> }) },
       { path: '/collect', element: staff(<Collect />) },
       { path: '/collect/:id', element: staff(<PartnerAccount />) },

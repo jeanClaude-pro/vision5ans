@@ -10,22 +10,25 @@ import { useApi } from '../../lib/api'
 import { formatRate } from '../../lib/format'
 import type { Loan, LoanPolicy } from '../../lib/types'
 import { useAction } from '../../lib/useAction'
+import { usePersonalPath } from '../../lib/workspace'
 
 export function PartnerLoans() {
   const { t } = useTranslation()
-  const query = useApi<{ items: Loan[]; policy: LoanPolicy | null }>('/partner/loans')
-  const ask = <ButtonLink to="/loans/new" icon={Plus}>{t('loan.ask')}</ButtonLink>
+  const personal = usePersonalPath()
+  const query = useApi<{ items: Loan[]; policy: LoanPolicy | null; approverAvailable: boolean }>('/partner/loans')
+  const ask = <ButtonLink to={personal('/loans/new')} icon={Plus}>{t('loan.ask')}</ButtonLink>
   return (
     <>
       <PageTitle title={t('loan.mine')} />
       <Loaded query={query}>
-        {({ items, policy }) => (
+        {({ items, policy, approverAvailable }) => (
           <div className="space-y-5">
+            {!approverAvailable && items.some((l) => l.status === 'SUBMITTED' || l.status === 'APPROVED') && <p role="status" className="rounded-2xl bg-notice-tint px-4 py-3 text-sm font-medium text-notice">{t('loan.noApprover')}</p>}
             <p className="text-[0.9375rem] text-muted">{policy ? t('loan.limit', { count: policy.maxTermMonths, rate: formatRate(policy.rateBps) }) : t('loan.locked')}</p>
             {items.length > 0 && policy && ask}
             {items.length === 0
               ? <Empty icon={HandCoins} title={t('loan.empty')} hint={t('loan.emptyHint')} action={policy && ask} />
-              : <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{items.map((l) => <LoanRow key={l.id} loan={l} to={`/loans/${l.id}`} />)}</div>}
+              : <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{items.map((l) => <LoanRow key={l.id} loan={l} to={personal(`/loans/${l.id}`)} />)}</div>}
           </div>
         )}
       </Loaded>
@@ -34,6 +37,7 @@ export function PartnerLoans() {
 }
 
 export function PartnerLoan() {
+  const personal = usePersonalPath()
   const { t } = useTranslation()
   const { id } = useParams()
   const query = useApi<Loan>(`/partner/loans/${id}`)
@@ -41,7 +45,7 @@ export function PartnerLoan() {
   const { run, busy, error } = useAction()
   return (
     <div className="mx-auto max-w-2xl">
-      <PageTitle title={t('loan.title')} back="/loans" />
+      <PageTitle title={t('loan.title')} back={personal('/loans')} />
       <Loaded query={query}>
         {(loan) => (
           <>

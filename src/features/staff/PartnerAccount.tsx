@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router-dom'
 import { OperationList } from '../../components/financial'
 import { LoanBody } from '../../components/Loan'
+import { StaffChallenge } from '../../components/Confirmations'
 import { PaymentSheet } from '../../components/MoneyFlow'
 import { Button, Card, Loaded, PageTitle, Section } from '../../components/ui'
 import { useApi } from '../../lib/api'
@@ -39,7 +40,10 @@ export function PartnerAccount() {
             </div>
             <div className="min-w-0 space-y-7">{p.loans.map((l) => <LoanBody key={l.id} loan={{ ...l, partner: p }} />)}</div>
           </div>
-          {sheet && <PaymentSheet kind={sheet} loans={sheet === 'REPAYMENT' ? p.loans : []} partner={p} title={sheet === 'REPAYMENT' ? t('collect.receiveRepayment') : t('collect.receiveContribution')} onClose={() => setSheet(null)} />}
+          {sheet && (
+            <PaymentSheet kind={sheet} loans={sheet === 'REPAYMENT' ? p.loans : []} partner={p} title={sheet === 'REPAYMENT' ? t('collect.receiveRepayment') : t('collect.receiveContribution')} onClose={() => setSheet(null)}
+              alternative={{ label: t('confirm.start'), render: (body, summary, back) => <StaffChallenge partnerId={p.id} body={body} summary={{ ...summary, name: p.fullName }} onBack={back} onClose={() => setSheet(null)} /> }} />
+          )}
         </>
       )}
     </Loaded>

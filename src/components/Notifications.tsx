@@ -8,6 +8,7 @@ import type { Currency } from '../lib/types'
 import { useMe } from '../stores/session'
 import { Empty, Loaded, Sheet } from './ui'
 import { cx } from '../lib/cx'
+import { personalBase } from '../lib/workspace'
 
 interface Item { id: string; type: string; params: Record<string, string>; read: boolean; createdAt: string }
 
@@ -23,11 +24,15 @@ export function Notifications() {
     setOpen(false)
     if (unread) void send('post', '/notifications/read').then(() => queryClient.invalidateQueries({ queryKey: [user.id, '/notifications'] })).catch(() => undefined)
   }
+  // About the reader's own money: for staff this lives in their personal space (/me).
+  const mine = (n: Item) => !['LOAN_SUBMITTED', 'REQUEST_SUBMITTED', 'ACCOUNT_REQUESTED'].includes(n.type) && !n.params.staff
   const target = (n: Item) => {
+    const base = mine(n) ? personalBase(user.role) : ''
+    if (n.params.challengeId) return n.params.staff ? (user.role === 'ADMIN' ? '/' : '/collect') : base || '/'
     if (n.params.userId) return `/people/${n.params.userId}`
-    if (n.params.loanId) return `/loans/${n.params.loanId}`
+    if (n.params.loanId) return `${base}/loans/${n.params.loanId}`
     if (n.params.requestId) return '/requests'
-    return n.params.operationId ? '/activity' : null
+    return n.params.operationId ? `${base}/activity` : null
   }
   const text = (n: Item) => {
     const { amount, currency, dueOn } = n.params
@@ -35,6 +40,7 @@ export function Notifications() {
       ...n.params,
       ...(amount && currency ? { amount: formatMoney(amount, currency as Currency) } : {}),
       ...(dueOn ? { dueOn: formatDay(dueOn) } : {}),
+      ...(n.params.after ? { after: t(`role.${n.params.after}` as 'role.PARTNER') } : {}),
     })
   }
   return (

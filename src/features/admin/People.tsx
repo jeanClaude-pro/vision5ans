@@ -119,7 +119,7 @@ export function PersonDetail() {
   const { t } = useTranslation()
   const { id } = useParams()
   const me = useMe()
-  const query = useApi<UserRow & { savings: { currency: Currency; amount: Money }[]; loans: Loan[]; operations: Operation[] }>(`/admin/users/${id}`)
+  const query = useApi<UserRow & { savings: { currency: Currency; amount: Money }[]; loans: Loan[]; operations: Operation[]; recorded: Operation[] }>(`/admin/users/${id}`)
   const [sheet, setSheet] = useState<'edit' | 'suspend' | 'role' | null>(null)
   const [link, setLink] = useState<AccessLink | null>(null)
   const { run, busy, error, clear } = useAction()
@@ -131,7 +131,6 @@ export function PersonDetail() {
     <Loaded query={query}>
       {(u) => {
         const self = u.id === me.user.id
-        const nextRole = u.role === 'ADMIN' ? 'SUPERADMIN' : 'ADMIN'
         return (
           <>
             <PageTitle title={u.fullName} back="/people" action={<Badge tone={TONE[u.status]}>{t(`people.${u.status}`)}</Badge>} />
@@ -139,7 +138,7 @@ export function PersonDetail() {
               <div className="min-w-0 space-y-6">
                 <Card className="py-2">
                   <Rows rows={[
-                    ...(u.role === 'PARTNER' ? u.savings.map((s): [string, React.ReactNode] => [`${t('nav.savings')} ${s.currency}`, <b key={s.currency} className="money">{formatMoney(s.amount, s.currency)}</b>]) : []),
+                    ...(u.status !== 'PENDING' ? u.savings.map((s): [string, React.ReactNode] => [`${t('nav.savings')} ${s.currency}`, <b key={s.currency} className="money">{formatMoney(s.amount, s.currency)}</b>]) : []),
                     [t('people.role'), t(`role.${u.role}`)], [t('operation.reference'), u.reference],
                     u.phone ? [t('people.phone'), u.phone] : null, u.email ? [t('people.email'), u.email] : null,
                     [t('people.lastLogin'), u.lastLoginAt ? formatDateTime(u.lastLoginAt) : t('people.never')],
@@ -156,32 +155,62 @@ export function PersonDetail() {
                   </Card>
                 )}
                 <div className="grid gap-3 sm:grid-cols-2">
-                  {u.role === 'PARTNER' && u.status !== 'PENDING' && u.status !== 'SUSPENDED' && <ButtonLink to={`/collect/${u.id}`} icon={HandCoins} className="sm:col-span-2">{t('people.receive')}</ButtonLink>}
+                  {!self && u.status !== 'PENDING' && u.status !== 'SUSPENDED' && <ButtonLink to={`/collect/${u.id}`} icon={HandCoins} className="sm:col-span-2">{t('people.receive')}</ButtonLink>}
                   <Button variant="secondary" onClick={() => setSheet('edit')}>{t('people.edit')}</Button>
                   {u.status !== 'PENDING' && u.status !== 'SUSPENDED' && <Button variant="secondary" busy={busy && !sheet} onClick={() => void run<AccessLink>('post', `/admin/users/${u.id}/link`).then((r) => r && setLink(r.result))}>{t('people.newLink')}</Button>}
-                  {!self && u.role !== 'PARTNER' && <Button variant="secondary" onClick={() => setSheet('role')}>{t(nextRole === 'ADMIN' ? 'people.makeAdmin' : 'people.makeSuper')}</Button>}
+                  {!self && u.status !== 'PENDING' && <Button variant="secondary" onClick={() => setSheet('role')}>{t('people.changeRole')}</Button>}
                   {!self && (u.status === 'SUSPENDED'
                     ? <Button variant="secondary" busy={busy} onClick={() => void run('post', `/admin/users/${u.id}/status`, { status: 'ACTIVE' }, t('common.saved'))}>{t('people.activate')}</Button>
                     : <Button variant="danger" onClick={() => setSheet('suspend')}>{t('people.suspend')}</Button>)}
                 </div>
                 {u.loans.length > 0 && <Section title={t('nav.loans')}><div className="space-y-3">{u.loans.map((l) => <LoanRow key={l.id} loan={l} to={`/loans/${l.id}`} />)}</div></Section>}
               </div>
-              {u.operations.length > 0 && <Section title={t('home.recent')}><OperationList staff items={u.role === 'PARTNER' ? u.operations.map((o) => ({ ...o, partner: null })) : u.operations} /></Section>}
+              <div className="min-w-0 space-y-7">
+                {u.operations.length > 0 && <Section title={t('home.recent')}><OperationList staff items={u.operations.map((o) => ({ ...o, partner: null }))} /></Section>}
+                {u.recorded.length > 0 && <Section title={t('people.recorded')}><OperationList staff items={u.recorded} /></Section>}
+              </div>
             </div>
             {sheet === 'edit' && <UserForm user={u} onClose={close} />}
             {link && <LinkSheet name={u.fullName} link={link} onClose={() => setLink(null)} />}
-            {(sheet === 'suspend' || sheet === 'role') && (
-              <Sheet title={sheet === 'suspend' ? t('people.suspendTitle') : t('people.roleTitle', { name: u.fullName })} onClose={close} locked={busy}>
-                <p className="mb-5 text-[0.9375rem] text-muted">{sheet === 'suspend' ? t('people.suspendHint', { name: u.fullName }) : t(`people.roleHint${nextRole}`)}</p>
+            {sheet === 'suspend' && (
+              <Sheet title={t('people.suspendTitle')} onClose={close} locked={busy}>
+                <p className="mb-5 text-[0.9375rem] text-muted">{t('people.suspendHint', { name: u.fullName })}</p>
                 {error ? <div className="mb-4"><ErrorNote error={error} /></div> : null}
-                <Button variant={sheet === 'suspend' ? 'danger' : 'primary'} className="w-full" busy={busy} onClick={() => void run('post', `/admin/users/${u.id}/${sheet === 'suspend' ? 'status' : 'role'}`, sheet === 'suspend' ? { status: 'SUSPENDED' } : { role: nextRole }, t('common.saved')).then((ok) => ok && close())}>
-                  {sheet === 'suspend' ? t('people.suspend') : t(nextRole === 'ADMIN' ? 'people.makeAdmin' : 'people.makeSuper')}
-                </Button>
+                <Button variant="danger" className="w-full" busy={busy} onClick={() => void run('post', `/admin/users/${u.id}/status`, { status: 'SUSPENDED' }, t('common.saved')).then((ok) => ok && close())}>{t('people.suspend')}</Button>
               </Sheet>
             )}
+            {sheet === 'role' && <RoleSheet user={u} needsCode={me.user.totpEnabled} onClose={close} />}
           </>
         )
       }}
     </Loaded>
+  )
+}
+
+/** Any role to any other. The server refuses one's own role and the last superadmin, and keeps the reason. */
+function RoleSheet({ user, needsCode, onClose }: { user: UserRow; needsCode: boolean; onClose: () => void }) {
+  const { t } = useTranslation()
+  const choices = ROLES.filter((r) => r !== user.role)
+  const [role, setRole] = useState<Role>(choices[0]!)
+  const [reason, setReason] = useState('')
+  const [code, setCode] = useState('')
+  const { run, busy, error } = useAction()
+  const askCode = role === 'SUPERADMIN' && needsCode
+  const ready = reason.trim().length >= 3 && (!askCode || code.trim().length >= 6)
+  return (
+    <Sheet title={t('people.roleTitle', { name: user.fullName })} onClose={onClose} locked={busy}>
+      <form className="space-y-5" onSubmit={(e) => {
+        e.preventDefault()
+        void run('post', `/admin/users/${user.id}/role`, { role, reason: reason.trim(), ...(askCode ? { code: code.trim() } : {}) }, t('common.saved')).then((ok) => ok && onClose())
+      }}>
+        <Segmented label={t('people.newRole')} value={role} onChange={setRole} options={choices.map((r) => ({ value: r, label: t(`role.${r}`) }))} />
+        <p className="text-[0.9375rem] text-muted">{t(`people.roleHint${role}`)}</p>
+        <Input label={t('people.reason')} hint={t('people.reasonHint')} value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
+        {askCode && <Input label={t('people.code')} hint={t('people.codeHint')} autoComplete="one-time-code" inputMode="text" value={code} maxLength={20} onChange={(e) => setCode(e.target.value)} />}
+        <p className="rounded-2xl bg-sunken px-4 py-3 text-sm">{t('people.roleNote', { name: user.fullName })}</p>
+        {error ? <ErrorNote error={error} /> : null}
+        <Button type="submit" className="w-full" busy={busy} disabled={!ready}>{t('people.changeRole')}</Button>
+      </form>
+    </Sheet>
   )
 }

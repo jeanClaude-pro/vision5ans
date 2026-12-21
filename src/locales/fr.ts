@@ -1,5 +1,9 @@
 export const fr = {
-  app: { tagline: 'Votre épargne, vos prêts et vos reçus au même endroit.' },
+  app: {
+    tagline: 'Votre épargne, vos prêts et vos reçus au même endroit.',
+    promise: 'Épargner · Grandir · Réussir',
+    trust: 'Une gestion claire, sûre et accessible.',
+  },
   common: {
     filter: 'Filtrer', clear: 'Effacer les filtres', older: 'Voir plus ancien',
     cancel: 'Annuler', close: 'Fermer', confirm: 'Confirmer', save: 'Enregistrer', back: 'Retour', retry: 'Réessayer', search: 'Rechercher',
@@ -10,7 +14,7 @@ export const fr = {
   nav: {
     reports: 'Rapports',
     home: 'Accueil', savings: 'Épargne', loans: 'Prêts', activity: 'Activité', profile: 'Profil', collect: 'Encaisser', requests: 'Annonces',
-    people: 'Membres', policy: 'Règles', control: 'Contrôle', more: 'Plus',
+    people: 'Membres', policy: 'Règles', control: 'Contrôle', more: 'Plus', mySpace: 'Mon espace', manage: 'Gestion', workspace: 'Espace',
   },
   role: { SUPERADMIN: 'Superadmin', ADMIN: 'Admin', PARTNER: 'Partenaire' },
   method: { CASH: 'Espèces', MOBILE_MONEY: 'Mobile money', BANK: 'Banque', label: 'Moyen de paiement' },
@@ -23,6 +27,7 @@ export const fr = {
     noMatch: 'Aucune opération ne correspond à ces filtres', amount: 'Montant',
   },
   loan: {
+    noApprover: 'Aucun autre admin ne peut encore décider de votre demande. Elle attend qu’un admin soit disponible.',
     dueToday: 'À payer aujourd’hui pour tout solder', dueTodayHint: 'Capital restant et intérêts déjà comptés.', progress: 'Capital remboursé', progressText: '{{percent}} % du capital est remboursé', principalPaid: 'Capital déjà remboursé', interestPaid: 'Intérêts déjà payés', untilEnd: 'Si vous payez chaque mois jusqu’au bout', untilEndHint: 'Les intérêts futurs sont une estimation. Ils baissent si vous remboursez plus vite.', futureInterest: 'Intérêts à venir (estimés)', estimatedRemaining: 'Total restant estimé', lastPayment: 'Dernière échéance', terms: 'Conditions du prêt', expectedTotal: 'Total prévu au départ', closedOn: 'Soldé le', madeOf: '{{principal}} de capital + {{interest}} d’intérêts', paidPart: '{{amount}} payés', chargesHint: 'Ce qui a vraiment été compté, mois par mois.', chargeSplit: 'Groupe {{group}}, société {{company}}',
     SUBMITTED: 'En examen', APPROVED: 'Accordé, à verser', ACTIVE: 'En cours', REPAID: 'Remboursé', REJECTED: 'Refusé', CANCELLED: 'Annulé',
     overdue: 'En retard', title: 'Prêt', mine: 'Mes prêts', ask: 'Demander un prêt', left: 'Reste à payer', borrowed: 'Montant emprunté', purpose: 'À quoi servira ce prêt ?',
@@ -65,6 +70,19 @@ export const fr = {
     everyone: 'Tous', none: 'Aucun partenaire trouvé', noneHint: 'Vérifiez l’orthographe ou la référence.', owes: 'Doit', noDebt: 'Aucune dette', receiveContribution: 'Recevoir une cotisation', receiveRepayment: 'Recevoir un remboursement', received: 'Vos encaissements récents',
     toConfirm_one: '{{count}} paiement à confirmer', toConfirm_other: '{{count}} paiements à confirmer', suspended: 'Ce compte est suspendu. Aucun paiement ne peut être reçu.',
   },
+  confirm: {
+    start: 'Faire confirmer sur son téléphone', title: 'Confirmation sur le téléphone', review: 'Vérifiez l’opération, puis montrez le code à {{name}}.',
+    show: 'Afficher le code', showHint: '{{name}} scanne ce code avec Vision, sur son propre téléphone, et approuve avec son mot de passe.', code: 'Code',
+    compare: 'Vérifiez ensemble que les deux écrans affichent le même code et le même montant.', waiting: 'En attente de l’approbation de {{name}}…',
+    approvedStaff: '{{name}} a approuvé. Recevez ou remettez l’argent, puis confirmez.', received: 'Argent reçu', handedOver: 'Argent remis',
+    payout: 'Verser avec la confirmation de l’emprunteur', cancel: 'Annuler', cancelled: 'Annulé.', refused: '{{name}} a refusé cette opération.', expired: 'Trop tard. Recommencez.', failed: 'Non effectué.',
+    holderTitle: 'Approuver cette opération ?', holderHint: 'N’approuvez que si vous êtes avec {{name}} et que tout est juste. Personne d’autre ne voit jamais votre mot de passe.',
+    approve: 'Approuver', refuse: 'Refuser', approved: 'Approuvé. {{name}} confirmera quand l’argent change de main.', withStaff: 'Avec {{name}}',
+    startHint: 'Tapez votre mot de passe pour approuver. {{name}} confirme quand l’argent change de main.', waitStaff: 'Approuvé. En attente de la confirmation de {{name}}…',
+    doneHolder: 'Confirmé par {{name}}.', pending: 'À approuver', staffList: 'Confirmations en cours', finish: 'Terminer', scan: 'Scanner',
+    scanTitle: 'Scanner un code', scanHint: 'Scannez le code affiché par le membre du personnel, ou sa carte.', manual: 'Référence du personnel', staffOnly: 'Ce code n’est ni une carte du personnel ni une opération pour vous.',
+    kindCONTRIBUTION: 'Cotiser', kindREPAYMENT: 'Rembourser un prêt', with: 'Personnel', startedBy: 'Lancé par',
+  },
   scan: {
     title: 'Scanner une carte', hint: 'Placez le QR code du partenaire dans le cadre.', denied: 'La caméra est bloquée. Autorisez-la dans le navigateur ou entrez la référence.', missing: 'Aucune caméra disponible. Entrez la référence.', manual: 'Référence du partenaire', open: 'Ouvrir',
     unknown: 'Ce code ne correspond à aucun partenaire.',
@@ -78,12 +96,12 @@ export const fr = {
   },
   review: {
     title: 'Demande de prêt', approve: 'Accorder le prêt', reject: 'Refuser', disburse: 'Confirmer le versement', withdraw: 'Retirer l’accord', partnerSavings: 'Épargne du partenaire', available: 'Disponible dans la caisse', rejectTitle: 'Refuser cette demande ?', withdrawTitle: 'Retirer l’accord donné ?',
-    approveNote: 'L’argent est réservé. Le prêt commence seulement après la confirmation du versement.', disburseNote: 'Confirmez seulement après avoir remis l’argent. Les intérêts commencent aujourd’hui.', approved: 'Prêt accordé', disbursed: 'Prêt versé', notEnough: 'La caisse ne couvre pas ce montant.', done: 'C’est fait',
+    approveNote: 'L’argent est réservé. Le prêt commence seulement après la confirmation du versement.', disburseNote: 'Confirmez seulement après avoir remis l’argent. Les intérêts commencent aujourd’hui.', approved: 'Prêt accordé', disbursed: 'Prêt versé', notEnough: 'La caisse ne couvre pas ce montant.', done: 'C’est fait', own: 'C’est votre propre prêt. Un autre admin doit le décider et le verser.', followOnly: 'Les admins décident des prêts et les versent. Vous les suivez ici.',
   },
   people: {
-    title: 'Membres', add: 'Ajouter une personne', name: 'Nom complet', phone: 'Téléphone', phoneHint: 'Avec l’indicatif, par exemple +243 970 000 000', email: 'E-mail', role: 'Rôle', roleHintPARTNER: 'Voit uniquement ses propres comptes.', roleHintADMIN: 'Reçoit l’argent et voit les dettes.',
-    roleHintSUPERADMIN: 'Voit tout et décide des prêts.', PENDING: 'À accepter', approvePartner: 'Accepter comme partenaire', approveAdmin: 'Accepter comme admin', approveHint: 'Cette personne s’est inscrite elle-même. Vérifiez que vous la connaissez avant de l’accepter.', approved: 'Compte accepté', INVITED: 'Invité', ACTIVE: 'Actif', SUSPENDED: 'Suspendu', linkTitle: 'Lien d’accès', linkHint: 'Envoyez ce lien à {{name}} en privé. Il fonctionne une seule fois et expire le {{date}}.', newLink: 'Créer un lien d’accès', suspend: 'Suspendre le compte', activate: 'Réactiver le compte',
-    suspendTitle: 'Suspendre ce compte ?', suspendHint: '{{name}} sera déconnecté et ne pourra plus se connecter.', makeAdmin: 'Passer en admin', makeSuper: 'Passer en superadmin', roleTitle: 'Changer le rôle de {{name}} ?', edit: 'Modifier', none: 'Aucun résultat', lastLogin: 'Dernière connexion', never: 'Jamais', contactNeeded: 'Entrez un téléphone ou un e-mail', receive: 'Encaisser', create: 'Créer le compte',
+    title: 'Membres', add: 'Ajouter une personne', name: 'Nom complet', phone: 'Téléphone', phoneHint: 'Avec l’indicatif, par exemple +243 970 000 000', email: 'E-mail', role: 'Rôle', roleHintPARTNER: 'Voit uniquement ses propres comptes.', roleHintADMIN: 'Reçoit l’argent, voit les dettes et décide des prêts.',
+    roleHintSUPERADMIN: 'Voit tout, gère les comptes et fixe les règles.', PENDING: 'À accepter', approvePartner: 'Accepter comme partenaire', approveAdmin: 'Accepter comme admin', approveHint: 'Cette personne s’est inscrite elle-même. Vérifiez que vous la connaissez avant de l’accepter.', approved: 'Compte accepté', INVITED: 'Invité', ACTIVE: 'Actif', SUSPENDED: 'Suspendu', linkTitle: 'Lien d’accès', linkHint: 'Envoyez ce lien à {{name}} en privé. Il fonctionne une seule fois et expire le {{date}}.', newLink: 'Créer un lien d’accès', suspend: 'Suspendre le compte', activate: 'Réactiver le compte',
+    suspendTitle: 'Suspendre ce compte ?', suspendHint: '{{name}} sera déconnecté et ne pourra plus se connecter.', makeAdmin: 'Passer en admin', makeSuper: 'Passer en superadmin', roleTitle: 'Changer le rôle de {{name}} ?', changeRole: 'Changer le rôle', newRole: 'Nouveau rôle', reason: 'Motif', reasonHint: 'Conservé dans le journal d’audit.', code: 'Code de votre application d’authentification', codeHint: 'Nécessaire pour nommer un superadmin.', roleNote: '{{name}} sera déconnecté. Son épargne, ses prêts et son historique restent inchangés.', recorded: 'Enregistré par cette personne', edit: 'Modifier', none: 'Aucun résultat', lastLogin: 'Dernière connexion', never: 'Jamais', contactNeeded: 'Entrez un téléphone ou un e-mail', receive: 'Encaisser', create: 'Créer le compte',
   },
   ops: { reverse: 'Annuler l’opération', reverseTitle: 'Annuler {{reference}} ?', reverseHint: 'Une opération inverse sera enregistrée. L’original reste visible dans l’historique.', reversed: 'Opération annulée', type: 'Type', searchRef: 'Référence exacte' },
   policy: {
@@ -182,12 +200,12 @@ export const fr = {
     title: 'Notifications', empty: 'Aucune notification',
     CONTRIBUTION_POSTED: 'Votre cotisation de {{amount}} est confirmée.', REPAYMENT_POSTED: 'Votre remboursement de {{amount}} est confirmé.', OPERATION_REVERSED: 'L’opération {{reference}} de {{amount}} a été annulée.', LOAN_SUBMITTED: 'Nouvelle demande de prêt de {{amount}}.', LOAN_APPROVED: 'Votre prêt de {{amount}} est accordé.', LOAN_REJECTED: 'Votre demande {{reference}} est refusée : {{reason}}', LOAN_CANCELLED: 'L’accord du prêt {{reference}} a été retiré : {{reason}}',
     LOAN_DISBURSED: 'Votre prêt de {{amount}} est versé.', LOAN_REPAID: 'Le prêt {{reference}} est entièrement remboursé. Merci !', REQUEST_SUBMITTED: 'Un partenaire annonce un paiement de {{amount}}.', REQUEST_REJECTED: 'Votre paiement annoncé de {{amount}} est refusé : {{reason}}', REPAYMENT_DUE: 'Paiement de {{amount}} à faire avant le {{dueOn}}.', REPAYMENT_OVERDUE: 'Paiement de {{amount}} en retard, attendu le {{dueOn}}.',
-    ACCOUNT_REQUESTED: '{{name}} demande un compte.', NEW_DEVICE: 'Connexion depuis un nouvel appareil. Si ce n’est pas vous, changez votre mot de passe.', PASSWORD_CHANGED: 'Votre mot de passe a été changé.',
+    ACCOUNT_REQUESTED: '{{name}} demande un compte.', NEW_DEVICE: 'Connexion depuis un nouvel appareil. Si ce n’est pas vous, changez votre mot de passe.', PASSWORD_CHANGED: 'Votre mot de passe a été changé.', CHALLENGE_PENDING: 'Une opération de {{amount}} attend votre approbation.', CHALLENGE_APPROVED: 'Une opération de {{amount}} a été approuvée. Confirmez-la.', ROLE_CHANGED: 'Votre rôle est maintenant {{after}}.',
   },
   error: {
     QUOTE_EXPIRED: 'Cette estimation n’est plus valable. Fermez et vérifiez la nouvelle.', TERMS_CHANGED: 'Les règles de prêt viennent de changer. Fermez et lisez les nouvelles conditions avant de demander.', TERMS_MISSING: 'Cette ancienne demande n’a pas de conditions enregistrées. Refusez-la et demandez au partenaire d’en faire une nouvelle.',
     title: 'Impossible de charger ces informations', NETWORK: 'Le serveur ne répond pas. Vérifiez votre connexion.', INTERNAL_ERROR: 'Un problème est survenu de notre côté. Réessayez dans un instant.', VALIDATION_ERROR: 'Certaines informations ne sont pas valides.', UNAUTHENTICATED: 'Votre session a expiré. Reconnectez-vous.', FORBIDDEN: 'Vous n’avez pas accès à cette partie.', NOT_FOUND: 'Introuvable.', NOT_RECORDED: 'Le serveur n’a pas enregistré cette opération. Vous pouvez réessayer sans risque de doublon.',
-    INVALID_CREDENTIALS: 'Identifiant ou mot de passe incorrect.', INVALID_CODE: 'Ce code n’est pas valable.', WRONG_PASSWORD: 'Mot de passe incorrect.', ACCOUNT_PENDING: 'Votre compte attend encore l’accord du superadmin.', ACCOUNT_LOCKED: 'Trop d’essais. Réessayez dans 15 minutes.', TOO_MANY_REQUESTS: 'Trop de demandes. Patientez un moment.', CSRF: 'Session à rafraîchir. Rechargez la page.', ORIGIN: 'Le serveur refuse l’adresse de cette application. Prévenez l’administrateur.', INSUFFICIENT_FUNDS: 'La caisse ne contient pas assez d’argent disponible.', INSUFFICIENT_CASH: 'Il n’y a pas assez d’argent avec ce moyen de paiement.', INSUFFICIENT_BALANCE: 'Le solde ne permet pas cette opération.',
+    INVALID_CREDENTIALS: 'Identifiant ou mot de passe incorrect.', CHALLENGE_EXPIRED: 'Trop tard : cette confirmation a expiré. Recommencez.', CHALLENGE_ALREADY_HANDLED: 'Cette opération a déjà été traitée.', CHALLENGE_NOT_APPROVED: 'Le titulaire n’a pas encore approuvé.', OWN_LOAN: 'Vous ne pouvez pas décider ni verser votre propre prêt. Un autre admin doit le faire.', LAST_SUPERADMIN: 'Il doit toujours rester au moins un superadmin actif.', ROLE_UNCHANGED: 'Cette personne a déjà ce rôle.', INVALID_CODE: 'Ce code n’est pas valable.', WRONG_PASSWORD: 'Mot de passe incorrect.', ACCOUNT_PENDING: 'Votre compte attend encore l’accord du superadmin.', ACCOUNT_LOCKED: 'Trop d’essais. Réessayez dans 15 minutes.', TOO_MANY_REQUESTS: 'Trop de demandes. Patientez un moment.', CSRF: 'Session à rafraîchir. Rechargez la page.', ORIGIN: 'Le serveur refuse l’adresse de cette application. Prévenez l’administrateur.', INSUFFICIENT_FUNDS: 'La caisse ne contient pas assez d’argent disponible.', INSUFFICIENT_CASH: 'Il n’y a pas assez d’argent avec ce moyen de paiement.', INSUFFICIENT_BALANCE: 'Le solde ne permet pas cette opération.',
     AMOUNT_EXCEEDS_DEBT: 'Le montant dépasse la dette, qui est de {{due}}.', AMOUNT_EXCEEDS_COMPANY_SHARE: 'Le montant dépasse la part encaissée pour la société.', INVALID_AMOUNT: 'Ce montant n’est pas valide.', LOANS_DISABLED: 'Les prêts ne sont pas encore ouverts.', TERM_TOO_LONG: 'La durée maximale est de {{max}} mois.', TOO_MANY_LOANS: 'Nombre maximal de prêts ouverts atteint ({{max}}).', ABOVE_SAVINGS_LIMIT: 'Votre plafond est de {{limit}} selon votre épargne.', LOAN_STATUS_CHANGED: 'Ce prêt a changé entre-temps. Actualisez la page.', LOAN_NOT_ACTIVE: 'Ce prêt n’est pas en cours.',
     LOAN_HAS_LATER_ACTIVITY: 'Annulez d’abord les mouvements plus récents de ce prêt. Si un mois d’intérêts a été compté depuis, l’annulation n’est plus possible.', ALREADY_REVERSED: 'Cette opération est déjà annulée.', NOT_REVERSIBLE: 'Ce type d’opération ne peut pas être annulé.', DUPLICATE_PAYMENT_REFERENCE: 'Cette référence de paiement est déjà enregistrée.', REQUEST_ALREADY_HANDLED: 'Ce paiement a déjà été traité.', TOO_MANY_PENDING_REQUESTS: 'Vous avez déjà 10 paiements en attente.', PARTNER_SUSPENDED: 'Ce compte est suspendu.', OWN_OPERATION: 'Vous ne pouvez pas traiter votre propre opération.', OWN_ACCOUNT: 'Vous ne pouvez pas faire cela sur votre propre compte.',
     CONTACT_ALREADY_USED: 'Ce téléphone ou cet e-mail est déjà utilisé.', INVALID_PHONE: 'Numéro non valide. Commencez par l’indicatif, par exemple +243.', POLICY_CHANGED: 'Les règles ont changé entre-temps. Actualisez la page.', INVALID_RATE: 'Le taux total ne peut pas être nul.', INVALID_PERIOD: 'Choisissez une période valide de 25 mois au plus.', IDEMPOTENCY_KEY_REUSED: 'Cette demande a déjà été envoyée avec d’autres valeurs.', LINK_INVALID: 'Ce lien n’est plus valable.', unknown: 'Cette action n’a pas abouti.',

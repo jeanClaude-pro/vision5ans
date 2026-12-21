@@ -1,10 +1,11 @@
-import { Clock, Eye, EyeOff, HandCoins, Plus, QrCode, Undo2, type LucideIcon } from 'lucide-react'
+import { Clock, Eye, EyeOff, HandCoins, Plus, QrCode, ScanLine, Undo2, type LucideIcon } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Amount } from '../../components/financial'
 import { MembershipCard } from '../../components/MembershipCard'
+import { ChooseWithStaff, HolderScan, HolderStart, PendingConfirmations } from '../../components/Confirmations'
 import { PaymentSheet } from '../../components/MoneyFlow'
 import { Card, IconButton, Loaded, Section, SectionLink, Segmented, Sheet, Skeleton } from '../../components/ui'
 import { useApi } from '../../lib/api'
@@ -13,6 +14,7 @@ import { formatShortDay, isZero } from '../../lib/format'
 import type { Contributions, Currency, Loan, Money } from '../../lib/types'
 import { useMe } from '../../stores/session'
 import { useUi } from '../../stores/ui'
+import { usePersonalPath } from '../../lib/workspace'
 import { PeriodGoal } from './ContributionPeriods'
 import { Timeline } from './Timeline'
 
@@ -27,11 +29,19 @@ export interface Dashboard {
 /** Each block asks for its own data: a slow or failed one never holds back the others. */
 export function PartnerHome() {
   const { t } = useTranslation()
+  const personal = usePersonalPath()
   const { user } = useMe()
   const navigate = useNavigate()
   const { hidden, toggleHidden } = useUi()
   const [currency, setCurrency] = useState<Currency>('USD')
-  const [sheet, setSheet] = useState<'CONTRIBUTION' | 'REPAYMENT' | 'CARD' | null>(null)
+  const [sheet, setSheet] = useState<'CONTRIBUTION' | 'REPAYMENT' | 'CARD' | 'SCAN' | null>(null)
+  // A staff card scanned by the holder, then the operation chosen with that person.
+  const [staff, setStaff] = useState<{ code: string; fullName: string; reference: string } | null>(null)
+  const [withStaff, setWithStaff] = useState<'CONTRIBUTION' | 'REPAYMENT' | null>(null)
+  const closeStaff = () => {
+    setStaff(null)
+    setWithStaff(null)
+  }
   const dashboard = useApi<Dashboard>('/partner/dashboard')
   const contributions = useApi<Contributions>('/partner/contributions', { currency })
   const loans = useApi<{ items: Loan[] }>('/partner/loans')
@@ -72,15 +82,17 @@ export function PartnerHome() {
             }}
           </Loaded>
 
-          <div className="grid grid-cols-4 gap-2">
+          <PendingConfirmations />
+          <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
             <Quick icon={Plus} label={t('home.contribute')} onClick={() => setSheet('CONTRIBUTION')} />
-            <Quick icon={HandCoins} label={t('home.borrow')} onClick={() => void navigate('/loans/new')} />
+            <Quick icon={HandCoins} label={t('home.borrow')} onClick={() => void navigate(personal('/loans/new'))} />
             <Quick icon={Undo2} label={t('home.repay')} onClick={repay} />
             <Quick icon={QrCode} label={t('home.card')} onClick={() => setSheet('CARD')} />
+            <Quick icon={ScanLine} label={t('confirm.scan')} onClick={() => setSheet('SCAN')} />
           </div>
 
           {dashboard.data && dashboard.data.pendingRequests > 0 && (
-            <Link to="/savings" className="flex min-h-12 items-center gap-3 rounded-2xl bg-notice-tint px-4 py-3 text-sm font-medium text-notice">
+            <Link to={personal('/savings')} className="flex min-h-12 items-center gap-3 rounded-2xl bg-notice-tint px-4 py-3 text-sm font-medium text-notice">
               <Clock className="size-5 shrink-0" aria-hidden />{t('home.pending', { count: dashboard.data.pendingRequests })}
             </Link>
           )}
@@ -89,7 +101,7 @@ export function PartnerHome() {
         </div>
 
         <div className="min-w-0 space-y-7">
-          <Section title={t('home.recent')} action={<SectionLink to="/activity">{t('common.seeAll')}</SectionLink>}><Timeline limit={5} /></Section>
+          <Section title={t('home.recent')} action={<SectionLink to={personal('/activity')}>{t('common.seeAll')}</SectionLink>}><Timeline limit={5} /></Section>
           {!hidden && contributions.data?.periods.some((p) => !isZero(p.amount)) && (
             <Section title={t('home.growth')}>
               <Card><Suspense fallback={<Skeleton className="h-52" />}>
@@ -102,15 +114,22 @@ export function PartnerHome() {
       {sheet === 'CONTRIBUTION' && <PaymentSheet kind="CONTRIBUTION" title={t('request.titleContribution')} onClose={() => setSheet(null)} />}
       {sheet === 'REPAYMENT' && <PaymentSheet kind="REPAYMENT" loans={active} title={t('request.titleRepayment')} onClose={() => setSheet(null)} />}
       {sheet === 'CARD' && <Sheet title={t('profile.card')} onClose={() => setSheet(null)}><MembershipCard /></Sheet>}
+      {sheet === 'SCAN' && <HolderScan onClose={() => setSheet(null)} onStaff={(s) => { setSheet(null); setStaff(s) }} />}
+      {staff && !withStaff && <ChooseWithStaff name={staff.fullName} canRepay={active.length > 0} onChoose={setWithStaff} onClose={closeStaff} />}
+      {staff && withStaff && (
+        <PaymentSheet kind={withStaff} loans={withStaff === 'REPAYMENT' ? active : []} title={t('confirm.withStaff', { name: staff.fullName })} onClose={closeStaff}
+          alternative={{ label: t('confirm.start'), only: true, render: (body, summary, back) => <HolderStart staffCode={staff.code} staffName={staff.fullName} body={body} summary={summary} onBack={back} onClose={closeStaff} /> }} />
+      )}
     </>
   )
 }
 
 function NextPayment({ loan }: { loan: Loan }) {
+  const personal = usePersonalPath()
   const { t } = useTranslation()
   const date = formatShortDay(loan.nextDueOn!)
   return (
-    <Link to={`/loans/${loan.id}`} className={cx('block rounded-3xl border p-5 transition active:scale-[0.99]', loan.overdue ? 'border-danger/40 bg-danger-tint' : 'border-line bg-surface shadow-card')}>
+    <Link to={personal(`/loans/${loan.id}`)} className={cx('block rounded-3xl border p-5 transition active:scale-[0.99]', loan.overdue ? 'border-danger/40 bg-danger-tint' : 'border-line bg-surface shadow-card')}>
       <div className="flex items-baseline justify-between gap-3">
         <p className="font-semibold">{t('loan.nextPayment')}</p>
         <p className={cx('text-sm', loan.overdue ? 'font-semibold text-danger' : 'text-muted')}>{loan.overdue ? t('loan.lateSince', { date }) : t('loan.dueOn', { date })}</p>
@@ -121,8 +140,8 @@ function NextPayment({ loan }: { loan: Loan }) {
 }
 
 const Quick = ({ icon: Icon, label, onClick }: { icon: LucideIcon; label: string; onClick: () => void }) => (
-  <button type="button" onClick={onClick} className="flex min-w-0 flex-col items-center gap-2 rounded-2xl py-2 text-[0.8125rem] font-medium transition hover:bg-sunken active:scale-95">
-    <span className="grid size-13 place-items-center rounded-2xl bg-tint text-brand"><Icon className="size-6" aria-hidden /></span>
+  <button type="button" onClick={onClick} className="flex min-w-0 flex-col items-center gap-2 rounded-2xl py-2 text-xs font-medium sm:text-[0.8125rem] transition hover:bg-sunken active:scale-95">
+    <span className="grid size-12 place-items-center rounded-2xl bg-tint text-brand sm:size-13"><Icon className="size-6" aria-hidden /></span>
     <span className="max-w-full truncate">{label}</span>
   </button>
 )

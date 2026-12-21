@@ -33,14 +33,16 @@ interface FlowProps {
   onFinished?: () => void
   /** Holds the confirmation until something is ready or accepted. */
   blocked?: boolean
+  /** The idempotency key, when the server fixes it (in-person confirmations). */
+  idemKey?: string
   children?: ReactNode
 }
 
 /** Review, send, and show only what the server has confirmed. */
-export function MoneyFlow({ title, amount, currency, rows, note, confirm, done, doneHint, url, body, onBack, onClose, onFinished = onClose, blocked, children }: FlowProps) {
+export function MoneyFlow({ title, amount, currency, rows, note, confirm, done, doneHint, url, body, onBack, onClose, onFinished = onClose, blocked, idemKey, children }: FlowProps) {
   const { t } = useTranslation()
   const online = useOnline()
-  const { state, submit, check } = useMoneyAction<Partial<Operation> | null>(url, body)
+  const { state, submit, check } = useMoneyAction<Partial<Operation> | null>(url, body, idemKey)
   const busy = state.step === 'sending' || state.step === 'checking'
 
   if (state.step === 'done') {
@@ -116,13 +118,20 @@ interface PaymentProps {
   /** Staff only: who is paying. Without it, the payment is announced by the signed-in partner. */
   partner?: { id: string; fullName: string; reference: string }
   onClose: () => void
+  /**
+   * Another way to finish the same form: confirmation on the holder's phone. Offered as a choice, or the
+   * only way (`only`). It receives the checked figures and the summary lines shown on review.
+   */
+  alternative?: { label: string; only?: boolean; render: (body: Reviewed, summary: { rows: ([string, string] | null | false)[]; amount: Money; currency: Currency }, back: () => void) => ReactNode }
 }
+export interface Reviewed { kind: 'CONTRIBUTION' | 'REPAYMENT'; currency: Currency; amount: Money; loanId?: string; method: Method; externalRef?: string }
 
 /** One form for both situations: staff receiving money, and a partner announcing a payment. */
-export function PaymentSheet({ kind, title, loans = [], partner, onClose }: PaymentProps) {
+export function PaymentSheet({ kind, title, loans = [], partner, onClose, alternative }: PaymentProps) {
   const { t } = useTranslation()
   const { user } = useMe()
   const [review, setReview] = useState<PaymentFields | null>(null)
+  const [viaPhone, setViaPhone] = useState(Boolean(alternative?.only))
   const first = loans[0]
   const { register, control, handleSubmit, setValue, formState: { errors } } = useForm<PaymentFields>({
     resolver: zodResolver(schema),
@@ -141,6 +150,22 @@ export function PaymentSheet({ kind, title, loans = [], partner, onClose }: Paym
     gcTime: 0,
   })
 
+  if (review && alternative && viaPhone) {
+    const amount = parseAmount(review.amount, currency)!
+    return alternative.render(
+      { kind, currency, amount, method: review.method, ...(loan ? { loanId: loan.id } : {}), ...(review.method !== 'CASH' ? { externalRef: review.externalRef } : {}) },
+      {
+        amount, currency, rows: [
+          partner ? [t('operation.partner'), `${partner.fullName}, ${partner.reference}`] : null,
+          [t('ops.type'), t(`operation.${kind}`)],
+          loan ? [t('loan.title'), loan.reference] : null,
+          [t('method.label'), t(`method.${review.method}`)],
+          review.method !== 'CASH' && [t('operation.externalRef'), review.externalRef.toUpperCase()],
+        ],
+      },
+      () => setReview(null),
+    )
+  }
   if (review) {
     const amount = parseAmount(review.amount, currency)!
     return (
@@ -181,7 +206,7 @@ export function PaymentSheet({ kind, title, loans = [], partner, onClose }: Paym
   return (
     <Sheet title={title} onClose={onClose}>
       <form className="space-y-5" noValidate onSubmit={(e) => void handleSubmit(setReview)(e)}>
-        {!partner && <p className="text-sm text-muted">{t('request.hint')}</p>}
+        {!partner && !alternative?.only && <p className="text-sm text-muted">{t('request.hint')}</p>}
         {kind === 'REPAYMENT' && loans.length > 1 && (
           <Select label={t('pay.loan')} {...register('loanId', { onChange: (e: { target: { value: string } }) => setValue('currency', loans.find((l) => l.id === e.target.value)!.currency) })}>
             {loans.map((l) => <option key={l.id} value={l.id}>{l.reference} · {formatMoney(l.totalDue, l.currency)}</option>)}
@@ -199,6 +224,12 @@ export function PaymentSheet({ kind, title, loans = [], partner, onClose }: Paym
         </div>
         <Segmented label={t('method.label')} value={v.method} onChange={(m) => setValue('method', m)} options={METHODS.map((m) => ({ value: m, label: t(`method.${m}`) }))} />
         {v.method !== 'CASH' && <Input label={t('pay.ref')} hint={t('pay.refHint')} autoCapitalize="characters" autoComplete="off" error={message(errors.externalRef?.message)} {...register('externalRef')} />}
+        {alternative && !alternative.only && (
+          <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border border-line px-4 py-3 text-[0.9375rem]">
+            <input type="checkbox" className="size-5 accent-[var(--color-brand)]" checked={viaPhone} onChange={(e) => setViaPhone(e.target.checked)} />
+            <span>{alternative.label}</span>
+          </label>
+        )}
         <Button type="submit" className="w-full">{t('common.continue')}</Button>
       </form>
     </Sheet>

@@ -1,7 +1,11 @@
 import type { Locale } from './fr'
 
 export const en: Locale = {
-  app: { tagline: 'Your savings, loans and receipts in one place.' },
+  app: {
+    tagline: 'Your savings, loans and receipts in one place.',
+    promise: 'Save · Grow · Succeed',
+    trust: 'Clear, secure and accessible management.',
+  },
   common: {
     filter: 'Filter', clear: 'Clear filters', older: 'Show older',
     cancel: 'Cancel', close: 'Close', confirm: 'Confirm', save: 'Save', back: 'Back', retry: 'Try again', search: 'Search',
@@ -12,7 +16,7 @@ export const en: Locale = {
   nav: {
     reports: 'Reports',
     home: 'Home', savings: 'Savings', loans: 'Loans', activity: 'Activity', profile: 'Profile', collect: 'Receive', requests: 'Announced',
-    people: 'People', policy: 'Rules', control: 'Control', more: 'More',
+    people: 'People', policy: 'Rules', control: 'Control', more: 'More', mySpace: 'My space', manage: 'Management', workspace: 'Workspace',
   },
   role: { SUPERADMIN: 'Superadmin', ADMIN: 'Admin', PARTNER: 'Partner' },
   method: { CASH: 'Cash', MOBILE_MONEY: 'Mobile money', BANK: 'Bank', label: 'Payment method' },
@@ -25,6 +29,7 @@ export const en: Locale = {
     noMatch: 'No operation matches these filters', amount: 'Amount',
   },
   loan: {
+    noApprover: 'No other admin can decide on your request yet. It stays waiting until one is available.',
     dueToday: 'To pay today to settle everything', dueTodayHint: 'Principal left and interest already charged.', progress: 'Principal repaid', progressText: '{{percent}}% of the principal is repaid', principalPaid: 'Principal repaid so far', interestPaid: 'Interest paid so far', untilEnd: 'If you pay every month to the end', untilEndHint: 'Future interest is an estimate. It goes down if you repay faster.', futureInterest: 'Interest to come (estimated)', estimatedRemaining: 'Estimated total left', lastPayment: 'Last instalment', terms: 'Loan terms', expectedTotal: 'Total planned at the start', closedOn: 'Settled on', madeOf: '{{principal}} principal + {{interest}} interest', paidPart: '{{amount}} paid', chargesHint: 'What was really charged, month by month.', chargeSplit: 'Group {{group}}, company {{company}}',
     SUBMITTED: 'Under review', APPROVED: 'Approved, to pay out', ACTIVE: 'Active', REPAID: 'Repaid', REJECTED: 'Rejected', CANCELLED: 'Cancelled',
     overdue: 'Overdue', title: 'Loan', mine: 'My loans', ask: 'Request a loan', left: 'Left to pay', borrowed: 'Amount borrowed', purpose: 'What is this loan for?',
@@ -67,6 +72,19 @@ export const en: Locale = {
     everyone: 'Everyone', none: 'No partner found', noneHint: 'Check the spelling or the reference.', owes: 'Owes', noDebt: 'No debt', receiveContribution: 'Receive a contribution', receiveRepayment: 'Receive a repayment', received: 'Your recent collections',
     toConfirm_one: '{{count}} payment to confirm', toConfirm_other: '{{count}} payments to confirm', suspended: 'This account is suspended. No payment can be received.',
   },
+  confirm: {
+    start: 'Confirm on their phone', title: 'Confirmation on the phone', review: 'Check the operation, then show the code to {{name}}.',
+    show: 'Show the code', showHint: '{{name}} scans this code with Vision, on their own phone, and approves with their password.', code: 'Code',
+    compare: 'Check together that both screens show the same code and amount.', waiting: 'Waiting for {{name}} to approve…',
+    approvedStaff: '{{name}} approved. Receive or hand over the money, then confirm.', received: 'Money received', handedOver: 'Money handed over',
+    payout: 'Pay out with the borrower’s confirmation', cancel: 'Cancel', cancelled: 'Cancelled.', refused: '{{name}} refused this operation.', expired: 'Too late. Start again.', failed: 'Not done.',
+    holderTitle: 'Approve this operation?', holderHint: 'Approve only if you are with {{name}} and everything is right. Nobody else ever sees your password.',
+    approve: 'Approve', refuse: 'Refuse', approved: 'Approved. {{name}} will confirm when the money changes hands.', withStaff: 'With {{name}}',
+    startHint: 'Type your password to approve. {{name}} confirms when the money changes hands.', waitStaff: 'Approved. Waiting for {{name}} to confirm…',
+    doneHolder: 'Confirmed by {{name}}.', pending: 'To approve', staffList: 'Confirmations in progress', finish: 'Finish', scan: 'Scan',
+    scanTitle: 'Scan a code', scanHint: 'Scan the code on the staff member’s screen, or their card.', manual: 'Staff reference', staffOnly: 'This code is not a staff card or an operation for you.',
+    kindCONTRIBUTION: 'Contribute', kindREPAYMENT: 'Repay a loan', with: 'Staff', startedBy: 'Started by',
+  },
   scan: {
     title: 'Scan a card', hint: 'Place the partner’s QR code inside the frame.', denied: 'The camera is blocked. Allow it in the browser or enter the reference.', missing: 'No camera available. Enter the reference.', manual: 'Partner reference', open: 'Open',
     unknown: 'This code does not match any partner.',
@@ -80,12 +98,12 @@ export const en: Locale = {
   },
   review: {
     title: 'Loan request', approve: 'Approve loan', reject: 'Reject', disburse: 'Confirm payout', withdraw: 'Withdraw approval', partnerSavings: 'Partner’s savings', available: 'Available in the till', rejectTitle: 'Reject this request?', withdrawTitle: 'Withdraw the approval?',
-    approveNote: 'The money is set aside. The loan only starts once the payout is confirmed.', disburseNote: 'Confirm only after handing over the money. Interest starts today.', approved: 'Loan approved', disbursed: 'Loan paid out', notEnough: 'The till does not cover this amount.', done: 'Done',
+    approveNote: 'The money is set aside. The loan only starts once the payout is confirmed.', disburseNote: 'Confirm only after handing over the money. Interest starts today.', approved: 'Loan approved', disbursed: 'Loan paid out', notEnough: 'The till does not cover this amount.', done: 'Done', own: 'This is your own loan. Another admin must decide on it and pay it out.', followOnly: 'Admins decide on loans and pay them out. You follow them here.',
   },
   people: {
-    title: 'People', add: 'Add a person', name: 'Full name', phone: 'Phone', phoneHint: 'With the country code, for example +243 970 000 000', email: 'Email', role: 'Role', roleHintPARTNER: 'Sees only their own accounts.', roleHintADMIN: 'Receives money and sees debts.',
-    roleHintSUPERADMIN: 'Sees everything and decides on loans.', PENDING: 'To accept', approvePartner: 'Accept as partner', approveAdmin: 'Accept as admin', approveHint: 'This person registered on their own. Make sure you know them before accepting.', approved: 'Account accepted', INVITED: 'Invited', ACTIVE: 'Active', SUSPENDED: 'Suspended', linkTitle: 'Access link', linkHint: 'Send this link to {{name}} privately. It works once and expires on {{date}}.', newLink: 'Create an access link', suspend: 'Suspend account', activate: 'Reactivate account',
-    suspendTitle: 'Suspend this account?', suspendHint: '{{name}} will be signed out and unable to sign in.', makeAdmin: 'Make admin', makeSuper: 'Make superadmin', roleTitle: 'Change the role of {{name}}?', edit: 'Edit', none: 'No results', lastLogin: 'Last sign-in', never: 'Never', contactNeeded: 'Enter a phone number or an email', receive: 'Receive money', create: 'Create account',
+    title: 'People', add: 'Add a person', name: 'Full name', phone: 'Phone', phoneHint: 'With the country code, for example +243 970 000 000', email: 'Email', role: 'Role', roleHintPARTNER: 'Sees only their own accounts.', roleHintADMIN: 'Receives money, sees debts and decides on loans.',
+    roleHintSUPERADMIN: 'Sees everything, manages accounts and sets the rules.', PENDING: 'To accept', approvePartner: 'Accept as partner', approveAdmin: 'Accept as admin', approveHint: 'This person registered on their own. Make sure you know them before accepting.', approved: 'Account accepted', INVITED: 'Invited', ACTIVE: 'Active', SUSPENDED: 'Suspended', linkTitle: 'Access link', linkHint: 'Send this link to {{name}} privately. It works once and expires on {{date}}.', newLink: 'Create an access link', suspend: 'Suspend account', activate: 'Reactivate account',
+    suspendTitle: 'Suspend this account?', suspendHint: '{{name}} will be signed out and unable to sign in.', makeAdmin: 'Make admin', makeSuper: 'Make superadmin', roleTitle: 'Change the role of {{name}}?', changeRole: 'Change role', newRole: 'New role', reason: 'Reason', reasonHint: 'Kept in the audit log.', code: 'Code from your authenticator app', codeHint: 'Needed to make someone superadmin.', roleNote: '{{name}} will be signed out. Their savings, loans and history stay as they are.', recorded: 'Recorded by this person', edit: 'Edit', none: 'No results', lastLogin: 'Last sign-in', never: 'Never', contactNeeded: 'Enter a phone number or an email', receive: 'Receive money', create: 'Create account',
   },
   ops: { reverse: 'Reverse operation', reverseTitle: 'Reverse {{reference}}?', reverseHint: 'An opposite operation will be recorded. The original stays visible in the history.', reversed: 'Operation reversed', type: 'Type', searchRef: 'Exact reference' },
   policy: {
@@ -184,12 +202,12 @@ export const en: Locale = {
     title: 'Notifications', empty: 'No notifications',
     CONTRIBUTION_POSTED: 'Your contribution of {{amount}} is confirmed.', REPAYMENT_POSTED: 'Your repayment of {{amount}} is confirmed.', OPERATION_REVERSED: 'Operation {{reference}} of {{amount}} was reversed.', LOAN_SUBMITTED: 'New loan request of {{amount}}.', LOAN_APPROVED: 'Your loan of {{amount}} is approved.', LOAN_REJECTED: 'Your request {{reference}} was rejected: {{reason}}', LOAN_CANCELLED: 'The approval of loan {{reference}} was withdrawn: {{reason}}',
     LOAN_DISBURSED: 'Your loan of {{amount}} has been paid out.', LOAN_REPAID: 'Loan {{reference}} is fully repaid. Thank you!', REQUEST_SUBMITTED: 'A partner announced a payment of {{amount}}.', REQUEST_REJECTED: 'Your announced payment of {{amount}} was rejected: {{reason}}', REPAYMENT_DUE: 'Payment of {{amount}} due by {{dueOn}}.', REPAYMENT_OVERDUE: 'Payment of {{amount}} is late, expected on {{dueOn}}.',
-    ACCOUNT_REQUESTED: '{{name}} is asking for an account.', NEW_DEVICE: 'Sign-in from a new device. If it was not you, change your password.', PASSWORD_CHANGED: 'Your password was changed.',
+    ACCOUNT_REQUESTED: '{{name}} is asking for an account.', NEW_DEVICE: 'Sign-in from a new device. If it was not you, change your password.', PASSWORD_CHANGED: 'Your password was changed.', CHALLENGE_PENDING: 'An operation of {{amount}} is waiting for your approval.', CHALLENGE_APPROVED: 'An operation of {{amount}} was approved. Confirm it.', ROLE_CHANGED: 'Your role is now {{after}}.',
   },
   error: {
     QUOTE_EXPIRED: 'This estimate is no longer valid. Close it and check the new one.', TERMS_CHANGED: 'The loan rules have just changed. Close this and read the new terms before requesting.', TERMS_MISSING: 'This older request has no recorded terms. Reject it and ask the partner to send a new one.',
     title: 'This information could not be loaded', NETWORK: 'The server is not answering. Check your connection.', INTERNAL_ERROR: 'Something went wrong on our side. Try again in a moment.', VALIDATION_ERROR: 'Some information is not valid.', UNAUTHENTICATED: 'Your session has expired. Sign in again.', FORBIDDEN: 'You do not have access to this area.', NOT_FOUND: 'Not found.', NOT_RECORDED: 'The server did not record this operation. You can try again with no risk of a duplicate.',
-    INVALID_CREDENTIALS: 'Wrong identifier or password.', INVALID_CODE: 'This code is not valid.', WRONG_PASSWORD: 'Wrong password.', ACCOUNT_PENDING: 'Your account is still waiting for the superadmin.', ACCOUNT_LOCKED: 'Too many attempts. Try again in 15 minutes.', TOO_MANY_REQUESTS: 'Too many requests. Wait a moment.', CSRF: 'Session needs refreshing. Reload the page.', ORIGIN: 'The server does not accept this app’s address. Tell the administrator.', INSUFFICIENT_FUNDS: 'There is not enough money available in the till.', INSUFFICIENT_CASH: 'There is not enough money under this payment method.', INSUFFICIENT_BALANCE: 'The balance does not allow this operation.',
+    INVALID_CREDENTIALS: 'Wrong identifier or password.', CHALLENGE_EXPIRED: 'Too late: this confirmation has expired. Start again.', CHALLENGE_ALREADY_HANDLED: 'This operation has already been handled.', CHALLENGE_NOT_APPROVED: 'The account holder has not approved yet.', OWN_LOAN: 'You cannot decide on or pay out your own loan. Another admin must do it.', LAST_SUPERADMIN: 'There must always be at least one active superadmin.', ROLE_UNCHANGED: 'This person already has this role.', INVALID_CODE: 'This code is not valid.', WRONG_PASSWORD: 'Wrong password.', ACCOUNT_PENDING: 'Your account is still waiting for the superadmin.', ACCOUNT_LOCKED: 'Too many attempts. Try again in 15 minutes.', TOO_MANY_REQUESTS: 'Too many requests. Wait a moment.', CSRF: 'Session needs refreshing. Reload the page.', ORIGIN: 'The server does not accept this app’s address. Tell the administrator.', INSUFFICIENT_FUNDS: 'There is not enough money available in the till.', INSUFFICIENT_CASH: 'There is not enough money under this payment method.', INSUFFICIENT_BALANCE: 'The balance does not allow this operation.',
     AMOUNT_EXCEEDS_DEBT: 'The amount is more than the debt, which is {{due}}.', AMOUNT_EXCEEDS_COMPANY_SHARE: 'The amount is more than the share collected for the company.', INVALID_AMOUNT: 'This amount is not valid.', LOANS_DISABLED: 'Loans are not open yet.', TERM_TOO_LONG: 'The longest duration is {{max}} months.', TOO_MANY_LOANS: 'Maximum number of open loans reached ({{max}}).', ABOVE_SAVINGS_LIMIT: 'Your ceiling is {{limit}} based on your savings.', LOAN_STATUS_CHANGED: 'This loan has changed in the meantime. Refresh the page.', LOAN_NOT_ACTIVE: 'This loan is not active.',
     LOAN_HAS_LATER_ACTIVITY: 'Reverse the more recent movements of this loan first. If a month of interest was charged since, it can no longer be reversed.', ALREADY_REVERSED: 'This operation is already reversed.', NOT_REVERSIBLE: 'This type of operation cannot be reversed.', DUPLICATE_PAYMENT_REFERENCE: 'This payment reference is already recorded.', REQUEST_ALREADY_HANDLED: 'This payment has already been handled.', TOO_MANY_PENDING_REQUESTS: 'You already have 10 pending payments.', PARTNER_SUSPENDED: 'This account is suspended.', OWN_OPERATION: 'You cannot handle your own operation.', OWN_ACCOUNT: 'You cannot do this to your own account.',
     CONTACT_ALREADY_USED: 'This phone number or email is already in use.', INVALID_PHONE: 'Invalid number. Start with the country code, for example +243.', POLICY_CHANGED: 'The rules have changed in the meantime. Refresh the page.', INVALID_RATE: 'The total rate cannot be zero.', INVALID_PERIOD: 'Choose a valid period of at most 25 months.', IDEMPOTENCY_KEY_REUSED: 'This request was already sent with other values.', LINK_INVALID: 'This link no longer works.', unknown: 'This action did not go through.',

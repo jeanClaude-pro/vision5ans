@@ -11,6 +11,7 @@ import { errorText } from '../../lib/errors'
 import { formatDay, formatMoney, isZero } from '../../lib/format'
 import type { Operation, TimelineItem } from '../../lib/types'
 import { useUi } from '../../stores/ui'
+import { usePersonalPath } from '../../lib/workspace'
 
 const GOOD = 'bg-tint text-positive'
 const WAIT = 'bg-notice-tint text-notice'
@@ -24,6 +25,7 @@ const LOOK: Record<string, [LucideIcon, string]> = {
 
 /** The whole story, newest first, in sentences built from what the server recorded. */
 export function Timeline({ limit }: { limit?: number }) {
+  const personal = usePersonalPath()
   const { t } = useTranslation()
   const navigate = useNavigate()
   const hidden = useUi((s) => s.hidden)
@@ -46,7 +48,7 @@ export function Timeline({ limit }: { limit?: number }) {
       } catch (error) {
         toast.error(errorText(error))
       }
-    } else if (i.loanId) void navigate(`/loans/${i.loanId}`)
+    } else if (i.loanId) void navigate(personal(`/loans/${i.loanId}`))
   }
   return (
     <>
