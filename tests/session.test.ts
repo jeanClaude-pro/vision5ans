@@ -1,6 +1,6 @@
-import axios, { AxiosError } from 'axios'
+import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { closeSession, openSession, refreshSession, startSession } from '../src/lib/api'
+import { ApiError, closeSession, get, openSession, refreshSession, startSession } from '../src/lib/api'
 import type { Me } from '../src/lib/types'
 import { useSession } from '../src/stores/session'
 
@@ -38,7 +38,33 @@ describe('opening the app', () => {
     expect(useSession.getState()).toMatchObject({ status: 'signed-out', expired: true })
     expect(localStorage.getItem('vision.session')).toBeNull()
   })
-  it.each([400, 403, 404, 429, 500, 502, 503])('treats %i as "not available", asks once, and keeps the session', async (status) => {
+  it.each([400, 403, 404])('opens the sign-in page on a lasting refusal (%i), asks once, and keeps the session hint', async (status) => {
+    localStorage.setItem('vision.session', '1')
+    const post = vi.spyOn(axios, 'post').mockRejectedValue(refused(status))
+    startSession()
+    await settle()
+    await settle()
+    expect(post).toHaveBeenCalledTimes(1)
+    expect(useSession.getState()).toMatchObject({ status: 'signed-out', expired: false })
+    expect(localStorage.getItem('vision.session')).toBe('1')
+  })
+  it('keeps a signed-in person signed in when a renewal is refused for another reason than 401', async () => {
+    useSession.setState({ me, status: 'signed-in', expired: false })
+    vi.spyOn(axios, 'post').mockRejectedValue(refused(403))
+    expect(await refreshSession()).toBe(false)
+    expect(useSession.getState()).toMatchObject({ me, status: 'signed-in' })
+  })
+  it('never starts a second renewal while one is running, and never loops on failure', async () => {
+    localStorage.setItem('vision.session', '1')
+    let fail: (e: unknown) => void = () => {}
+    const post = vi.spyOn(axios, 'post').mockImplementation(() => new Promise((_, reject) => { fail = reject }))
+    const all = Promise.all([refreshSession(), refreshSession(), refreshSession()])
+    await settle()
+    fail(refused(401))
+    expect(await all).toEqual([false, false, false])
+    expect(post).toHaveBeenCalledTimes(1)
+  })
+  it.each([408, 429, 500, 502, 503])('treats %i as "not available", asks once, and keeps the session', async (status) => {
     localStorage.setItem('vision.session', '1')
     const post = vi.spyOn(axios, 'post').mockRejectedValue(refused(status))
     startSession()
@@ -59,5 +85,35 @@ describe('opening the app', () => {
     closeSession(false)
     expect(useSession.getState()).toMatchObject({ me: null, status: 'signed-out', expired: false })
     expect(localStorage.getItem('vision.session')).toBeNull()
+  })
+})
+
+describe('a request after the access cookie expired', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks()
+    useSession.setState({ me, status: 'signed-in', expired: false })
+  })
+  const unauthenticated = (config: InternalAxiosRequestConfig) =>
+    Promise.reject(new AxiosError('x', '401', config, undefined, { status: 401, data: { error: { code: 'UNAUTHENTICATED' } }, statusText: '', headers: {}, config }))
+
+  it('renews once, retries once, and gives up without looping', async () => {
+    const adapter = vi.fn(unauthenticated)
+    const post = vi.spyOn(axios, 'post').mockResolvedValue({ data: me })
+    await expect(get('/partner/dashboard', { adapter })).rejects.toEqual(new ApiError('UNAUTHENTICATED'))
+    expect(post).toHaveBeenCalledTimes(1)
+    expect(adapter).toHaveBeenCalledTimes(2)
+  })
+  it('shares one renewal between simultaneous requests', async () => {
+    let calls = 0
+    const adapter = vi.fn((config: InternalAxiosRequestConfig) => (calls++ < 3 ? unauthenticated(config) : Promise.resolve({ data: 'ok', status: 200, statusText: '', headers: {}, config })))
+    const post = vi.spyOn(axios, 'post').mockResolvedValue({ data: me })
+    const answers = await Promise.all([1, 2, 3].map(() => get('/x', { adapter })))
+    expect(answers).toEqual(['ok', 'ok', 'ok'])
+    expect(post).toHaveBeenCalledTimes(1)
+  })
+  it('signs out when the renewal itself is refused', async () => {
+    vi.spyOn(axios, 'post').mockRejectedValue(refused(401))
+    await expect(get('/x', { adapter: unauthenticated })).rejects.toBeInstanceOf(ApiError)
+    expect(useSession.getState()).toMatchObject({ me: null, status: 'signed-out', expired: true })
   })
 })

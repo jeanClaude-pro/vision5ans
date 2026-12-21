@@ -69,9 +69,12 @@ export function refreshSession() {
       return true
     })
     .catch((error: unknown) => {
-      // Only a 401 from the server ends a session. Anything else means "ask again later".
-      if (error instanceof AxiosError && error.response?.status === 401) closeSession(false, true)
-      else if (!useSession.getState().me) useSession.setState({ status: 'unavailable' })
+      // Only a 401 from the server ends a session. No answer, 408, 429 or 5xx means "ask again later".
+      // Any other refusal (403 ORIGIN after a wrong server setting, 404 from a missing proxy) will not
+      // change by asking again: the sign-in page opens and shows the reason, and the session hint stays.
+      const status = error instanceof AxiosError ? error.response?.status : undefined
+      if (status === 401) closeSession(false, true)
+      else if (!useSession.getState().me) useSession.setState({ status: status && status < 500 && status !== 408 && status !== 429 ? 'signed-out' : 'unavailable' })
       return false
     })
     .finally(() => {
