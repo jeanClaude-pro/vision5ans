@@ -1,13 +1,14 @@
-import { CalendarCheck, ChevronRight, FileSpreadsheet, History as HistoryIcon, Plus } from 'lucide-react'
+import { CalendarCheck, ChevronRight, FileSpreadsheet, History as HistoryIcon, Plus, UsersRound } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { Button, ButtonLink, Card, Empty, ErrorNote, Input, Loaded, More, PageTitle, Rows, Section, Select, Sheet } from '../../components/ui'
+import { Button, Card, Empty, ErrorNote, Input, Loaded, More, PageTitle, Rows, Section, Select, Sheet } from '../../components/ui'
 import { useApi, useHistory } from '../../lib/api'
 import { formatDay, formatMoney, isZero, localDay } from '../../lib/format'
 import type { HistoryStatus, PastImport, PastRecord, RecordKind, RecordStatus } from '../../lib/types'
 import { useAction } from '../../lib/useAction'
 import { useMe } from '../../stores/session'
+import { batchName } from './batchName'
 import { RecordList } from './shared'
 
 const STATUS: RecordStatus[] = ['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED', 'REVERSED']
@@ -39,10 +40,16 @@ export function HistoryHome() {
                   {boss && <Button className="mt-4" onClick={() => setCutover(true)}>{t('history.setCutover')}</Button>}
                 </Card>
               ) : (
-                <div className="grid gap-3 sm:grid-cols-[1.35fr_1fr]">
-                  <ButtonLink to="/history/new" icon={Plus}>{t('history.add')}</ButtonLink>
-                  <ButtonLink to="/history/import" variant="secondary" icon={FileSpreadsheet}>{t('history.importFile')}</ButtonLink>
-                </div>
+                <Section title={t('history.howToAdd')}>
+                  <ul className="space-y-3">
+                    {([['/history/months', 'months', UsersRound], ['/history/new', 'one', Plus], ['/history/import', 'file', FileSpreadsheet]] as const).map(([to, key, Icon]) => (
+                      <li key={to}><Link to={to} className="flex items-center gap-4 rounded-3xl border border-line bg-surface p-4 shadow-card transition hover:border-brand/40">
+                        <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-tint text-brand"><Icon className="size-5" aria-hidden /></span>
+                        <span className="min-w-0 flex-1"><span className="block font-semibold">{t(`history.way.${key}`)}</span><span className="block text-sm text-muted">{t(`history.way.${key}Hint`)}</span></span>
+                        <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden /></Link></li>
+                    ))}
+                  </ul>
+                </Section>
               )}
               <Section title={t('history.records')}>
                 <div className="mb-4 grid grid-cols-2 gap-3">
@@ -75,7 +82,7 @@ export function HistoryHome() {
                     {imports.data.map((b) => (
                       <li key={b.id}>
                         <Link to={`/history/import/${b.id}`} className="flex items-center gap-3 px-4 py-3.5 hover:bg-sunken/60 focus-visible:-outline-offset-2">
-                          <span className="min-w-0 flex-1"><span className="block truncate font-medium">{b.fileName}</span><span className="block text-[0.8125rem] text-muted">{t('history.lines', { count: b.rows })} · {formatMoney(b.total, 'USD')}{b.counts.pending > 0 && ` · ${t('history.stillWaiting', { count: b.counts.pending })}`}</span></span>
+                          <span className="min-w-0 flex-1"><span className="block truncate font-medium">{batchName(b, t)}</span><span className="block text-[0.8125rem] text-muted">{t('history.lines', { count: b.rows })} · {formatMoney(b.total, 'USD')}{b.counts.pending > 0 && ` · ${t('history.stillWaiting', { count: b.counts.pending })}`}</span></span>
                           <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
                         </Link>
                       </li>

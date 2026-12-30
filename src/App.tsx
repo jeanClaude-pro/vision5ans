@@ -43,6 +43,9 @@ const Fiche = page(() => import('./features/fiche/Fiche'), 'Fiche')
 const HistoryHome = page(() => import('./features/history/History'), 'HistoryHome')
 const HistoryRecord = page(() => import('./features/history/Record'), 'HistoryRecord')
 const HistoryForm = page(() => import('./features/history/Form'), 'HistoryForm')
+const HistoryMonths = page(() => import('./features/history/Months'), 'HistoryMonths')
+const Agenda = page(() => import('./features/agenda/Agenda'), 'Agenda')
+const DatePage = page(() => import('./features/agenda/DatePage'), 'DatePage')
 const HistoryImport = page(() => import('./features/history/Import'), 'HistoryImport')
 const HistoryBatch = page(() => import('./features/history/Import'), 'HistoryBatch')
 const Requests = page(() => import('./features/staff/Requests'), 'Requests')
@@ -156,6 +159,9 @@ const router = createBrowserRouter([
       { path: '/requests', element: desk(<Requests />) },
       { path: '/history', element: staff(<HistoryHome />) },
       { path: '/history/new', element: staff(<HistoryForm />) },
+      { path: '/history/months', element: staff(<HistoryMonths />) },
+      { path: '/dates', element: staff(<Agenda />) },
+      { path: '/dates/:id', element: staff(<DatePage />) },
       { path: '/history/import', element: staff(<HistoryImport />) },
       { path: '/history/import/:id', element: staff(<HistoryBatch />) },
       { path: '/history/:id', element: staff(<HistoryRecord />) },

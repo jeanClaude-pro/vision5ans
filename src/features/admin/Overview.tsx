@@ -1,13 +1,14 @@
-import { Check, ChevronRight, HandCoins, History, SlidersHorizontal, UserPlus, type LucideIcon } from 'lucide-react'
+import { CalendarDays, Check, ChevronRight, HandCoins, History, SlidersHorizontal, UserPlus, type LucideIcon } from 'lucide-react'
 import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { LoanBadge, LoanRow } from '../../components/financial'
 import { MoneyFlow } from '../../components/MoneyFlow'
 import { Button, Card, Empty, Input, Loaded, PageTitle, Rows, Section, SectionLink, Segmented, Sheet, Skeleton } from '../../components/ui'
+import { StaffNextDate } from '../agenda/shared'
 import { useApi } from '../../lib/api'
 import { formatDateTime, formatMoney, isZero, parseAmount } from '../../lib/format'
-import type { Currency, Loan, LoanStage, LoanStatus, Method, Money, Person } from '../../lib/types'
+import type { Currency, Loan, LoanStage, LoanStatus, Method, Money, NextForStaff, Person } from '../../lib/types'
 
 const MonthChart = lazy(() => import('../../components/Charts'))
 
@@ -21,6 +22,14 @@ interface OverviewData {
 }
 export type Point = { at: string; partners: number } & Record<'contributions' | 'repayments' | 'disbursements' | 'groupInterest' | 'companyInterest', Money>
 
+/** The next date, or the way to set one. */
+function NextDate() {
+  const { t } = useTranslation()
+  const { data } = useApi<{ next: NextForStaff | null }>('/agenda/next')
+  if (!data) return null
+  return data.next ? <StaffNextDate next={data.next} className="mb-7" /> : <Link to="/dates" className="mb-7 flex min-h-14 items-center gap-3 rounded-2xl border border-dashed border-line px-4 font-medium text-brand hover:bg-tint"><CalendarDays className="size-5 shrink-0" aria-hidden /><span className="flex-1">{t('agenda.setFirst')}</span><ChevronRight className="size-5" aria-hidden /></Link>
+}
+
 export function Overview() {
   const { t, i18n } = useTranslation()
   const [currency, setCurrency] = useState<Currency>('USD')
@@ -31,6 +40,7 @@ export function Overview() {
       {/* Francs only appear while old records in francs exist: an archive to read, nothing more. */}
       <PageTitle title={t('overview.title')} action={(query.data?.currencies.length ?? 1) > 1 && <div className="w-36"><Segmented showLabel={false} label={t('common.currency')} value={currency} onChange={setCurrency} options={query.data!.currencies.map((c) => ({ value: c.currency, label: c.currency }))} /></div>} />
       {currency !== 'USD' && <p className="-mt-3 mb-6 rounded-2xl bg-notice-tint px-4 py-3 text-sm text-notice">{t('fiche.archiveHint')}</p>}
+      <NextDate />
       <div className="space-y-9">
         <Loaded query={query}>
           {(d) => {

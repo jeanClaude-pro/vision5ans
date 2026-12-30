@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { CircleAlert, Lock } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { MoneyFlow } from '../../components/MoneyFlow'
 import { Button, Card, Empty, ErrorNote, Explain, Input, Loaded, PageTitle, Rows, Skeleton } from '../../components/ui'
 import { ApiError, send, useApi } from '../../lib/api'
@@ -31,7 +31,9 @@ function Form({ policy }: { policy: LoanPolicy }) {
   const { user } = useMe()
   const navigate = useNavigate()
   const currency: Currency = 'USD'
-  const [text, setText] = useState('')
+  // Someone on the list of a date arrives with the amount planned for them. They can still change it.
+  const [params] = useSearchParams()
+  const [text, setText] = useState(parseAmount(params.get('amount') ?? '', 'USD') ?? '')
   const [term, setTerm] = useState(Math.min(3, policy.maxTermMonths))
   const [purpose, setPurpose] = useState('')
   const [accepted, setAccepted] = useState('')

@@ -15,6 +15,7 @@ import type { Contributions, Currency, Loan, Money } from '../../lib/types'
 import { useMe } from '../../stores/session'
 import { useUi } from '../../stores/ui'
 import { usePersonalPath } from '../../lib/workspace'
+import { MyNextDate } from '../agenda/MyNextDate'
 import { PeriodGoal } from './ContributionPeriods'
 import { Timeline } from './Timeline'
 
@@ -84,6 +85,7 @@ export function PartnerHome() {
           </Loaded>
 
           <PendingConfirmations />
+          <MyNextDate onContribute={() => setSheet('CONTRIBUTION')} onRepay={repay} />
           <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
             <Quick icon={Plus} label={t('home.contribute')} onClick={() => setSheet('CONTRIBUTION')} />
             <Quick icon={HandCoins} label={t('home.borrow')} onClick={() => void navigate(personal('/loans/new'))} />

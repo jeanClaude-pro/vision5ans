@@ -30,6 +30,8 @@ export function Notifications() {
   const target = (n: Item) => {
     const base = mine(n) ? personalBase(user.role) : ''
     if (n.type === 'CHANGE_ALERT') return '/control'
+    if (n.type === 'DATE_STAFF') return `/dates/${n.params.dateId}`
+    if (n.type === 'DATE_REMINDER') return user.role === 'ADMIN' ? '/me/fiche' : base || '/'
     if (n.params.challengeId) return n.params.staff ? '/' : base || '/'
     // A member sees the result in their record; staff open the record or the file itself.
     if (n.type.startsWith('HISTORY_')) return n.params.member ? `${base}/fiche` : n.params.importId ? `/history/import/${n.params.importId}` : `/history/${n.params.recordId}`
@@ -40,6 +42,18 @@ export function Notifications() {
   }
   const text = (n: Item) => {
     const { amount, currency, dueOn } = n.params
+    if (n.type === 'DATE_REMINDER' || n.type === 'DATE_STAFF') {
+      const p = n.params as unknown as Record<'contribute' | 'repay' | 'receive' | 'interest', string | null> & { day: string; today: boolean; free: boolean; ask: boolean; contributions: number; repayments: number; receivers: number }
+      const money = (v: string) => formatMoney(v, 'USD')
+      // Built from short sentences: only what concerns this person.
+      return [
+        t(p.today ? 'agenda.say.today' : 'agenda.say.soon', { date: formatDay(p.day) }),
+        ...(n.type === 'DATE_STAFF' ? [t('agenda.say.staff', { contributions: p.contributions, repayments: p.repayments, receivers: p.receivers })] : [
+          p.contribute && t('agenda.say.contribute', { amount: money(p.contribute) }), p.free && t('agenda.say.free'), p.repay && t('agenda.say.repay', { amount: money(p.repay) }),
+          p.receive && t(p.ask ? 'agenda.say.ask' : 'agenda.say.receive', { amount: money(p.receive) }), p.receive && !p.ask && p.interest && t('agenda.say.interest', { amount: money(p.interest) }),
+        ]),
+      ].filter(Boolean).join(' ')
+    }
     return t(`notifications.${n.type}` as 'notifications.title', {
       ...n.params,
       ...(amount && currency ? { amount: formatMoney(amount, currency as Currency) } : {}),

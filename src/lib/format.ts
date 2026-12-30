@@ -39,4 +39,19 @@ export function addDaysTo(day: string, days: number) {
   date.setUTCDate(date.getUTCDate() + days)
   return date.toISOString().slice(0, 10)
 }
+export const monthOf = (day: string) => day.slice(0, 7)
+/** "2026-12" plus 1 is "2027-01". */
+export function addMonthsTo(month: string, by: number) {
+  const [y = 0, m = 1] = month.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1 + by, 1)).toISOString().slice(0, 7)
+}
+/** The days shown for a month: whole weeks, Monday first. */
+export function gridOf(month: string) {
+  const first = `${month}-01`
+  const lead = (new Date(`${first}T00:00:00Z`).getUTCDay() + 6) % 7
+  const last = addDaysTo(`${addMonthsTo(month, 1)}-01`, -1)
+  const cells = Math.ceil((lead + Number(last.slice(8))) / 7) * 7
+  return Array.from({ length: cells }, (_, i) => addDaysTo(first, i - lead))
+}
+
 export const initials = (name: string) => name.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('')

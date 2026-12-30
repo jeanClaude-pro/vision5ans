@@ -6,10 +6,11 @@ import { LoanRow } from '../../components/financial'
 import { StaffConfirmations } from '../../components/Confirmations'
 import { Scanner } from '../../components/Scanner'
 import { Badge, Button, Card, Empty, Input, Loaded, PageTitle, Pager, Section, Segmented, Skeleton } from '../../components/ui'
+import { StaffNextDate } from '../agenda/shared'
 import { useApi } from '../../lib/api'
 import { cx } from '../../lib/cx'
 import { formatMoney, isZero } from '../../lib/format'
-import type { Currency, Loan, Money, Page, PartnerRow } from '../../lib/types'
+import type { Currency, Loan, Money, NextForStaff, Page, PartnerRow } from '../../lib/types'
 
 interface Today { count: number; paidOutCount: number; totals: ({ currency: Currency; total: Money; paidOut: Money } & Record<'CASH' | 'MOBILE_MONEY' | 'BANK', Money>)[] }
 
@@ -58,11 +59,13 @@ export function Collect() {
 
   const today = useApi<Today>('/collect/today')
   const desk = useApi<Desk>('/collect/dashboard')
+  const next = useApi<{ next: NextForStaff | null }>('/agenda/next')
   const partners = useApi<Page<PartnerRow>>('/collect/partners', { page, ...(search ? { search } : {}), ...(debt === 'debt' ? { debt: '1' } : {}) })
   const followed = [['toPayOut', desk.data?.toPayOut], ['overdue', desk.data?.overdue], ['dueSoon', desk.data?.dueSoon]] as const
   return (
     <>
       <PageTitle title={t('collect.title')} />
+      {next.data?.next && <StaffNextDate next={next.data.next} className="mb-5" />}
       <Loaded query={desk} skeleton={<Skeleton className="mb-7 h-40" />}>{(d) => <DeskTiles counts={d.counts} />}</Loaded>
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
         <div className="space-y-3 lg:order-2">

@@ -138,7 +138,30 @@ export interface PastRecord {
 export interface HistoryStatus { cutoverOn: string | null; waiting: number; expectedCash: Money; countedCash: Money; difference: Money; earnings: Money }
 export type ImportKind = 'CONTRIBUTION' | 'LOAN' | 'REPAYMENT'
 export interface PastImport {
-  id: string; kind: ImportKind; fileName: string; rows: number; total: Money; currency: 'USD'; preparedBy: Person | null; createdAt: string
+  id: string; kind: ImportKind; fileName: string; months: { from: string; to: string; members: number } | null; rows: number; total: Money; currency: 'USD'; preparedBy: Person | null; createdAt: string
   counts: Record<'pending' | 'approved' | 'rejected' | 'cancelled' | 'reversed' | 'failed', number>; can: { decide: boolean; cancel: boolean }
 }
 export interface ImportPreview { rows: number; valid: number; total: Money; errors: { row: number; column: string | null; code: string; details?: Record<string, unknown> }[]; errorCount: number; already: boolean }
+
+// ───────────── Dates everybody works towards
+
+export type DateState = 'PLANNED' | 'SOON' | 'PAST' | 'CANCELLED'
+export type ReceiverState = 'TO_ASK' | 'ASKED' | 'APPROVED' | 'RECEIVED' | 'HAS_LOAN'
+export interface DateHead { id: string; day: string; daysLeft: number; contribution: Money | null; note: string | null; remindOn: string; state: DateState; receiverCount: number }
+export interface Receiver { member: Person | null; amount: Money; state: ReceiverState; loan: { id: string; reference: string; amount: Money } | null; interest: Money | null }
+export interface DateDetail extends DateHead {
+  from: string; available: Money | null
+  contributions: { received: Money; missing: Money | null; done: number; count: number; items: { member: Person; paid: Money; missing: Money | null }[] }
+  repayments: { missing: Money; done: number; count: number; items: { member: Person | null; loan: { id: string; reference: string }; amount: Money; dueOn: string | null; overdue: boolean; done: boolean }[] }
+  receivers: { toHandOver: Money; done: number; count: number; items: Receiver[] }
+}
+type Count = { done: number; count: number }
+export interface NextForStaff extends DateHead { available: Money | null; contributions: Count; repayments: Count; receivers: Count }
+/** The reader's own part in the next date. */
+export interface MyDate {
+  day: string; daysLeft: number; state: DateState; contribution: Money | null; note: string | null; paid: Money | null; missing: Money | null
+  repayments: { loan: { id: string; reference: string }; amount: Money; dueOn: string | null }[]
+  receive: { amount: Money; state: ReceiverState; interest: Money | null; loanId: string | null } | null
+}
+export interface MonthsPicture { members: (Person & { role: Role })[]; taken: { memberId: string; month: string; amount: Money; pending: boolean }[] }
+export interface MonthsPreview { lines: number; valid: number; total: Money; members: number; errorCount: number; errors: { memberId: string; month: string; code: string; details?: Record<string, unknown> }[] }

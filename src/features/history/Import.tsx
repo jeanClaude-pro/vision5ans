@@ -10,6 +10,7 @@ import { errorText } from '../../lib/errors'
 import { formatDateTime, formatMoney } from '../../lib/format'
 import type { ImportKind, ImportPreview, PastImport, PastRecord, RecordStatus } from '../../lib/types'
 import { useAction } from '../../lib/useAction'
+import { batchName } from './batchName'
 import { RecordList } from './shared'
 
 const KINDS: ImportKind[] = ['CONTRIBUTION', 'LOAN', 'REPAYMENT']
@@ -149,11 +150,11 @@ export function HistoryBatch() {
       <Loaded query={query}>
         {(b) => (
           <>
-            <PageTitle title={b.fileName} back="/history" />
+            <PageTitle title={batchName(b, t)} back="/history" />
             <div className="space-y-6">
               <Card>
                 <Rows rows={[
-                  [t('ops.type'), t(`history.fileKind.${b.kind}`)], [t('history.linesRead'), b.rows], [t('history.fileTotal'), formatMoney(b.total, 'USD')],
+                  [t('ops.type'), t(`history.fileKind.${b.kind}`)], b.months && [t('months.members'), b.months.members], [t(b.months ? 'months.count' : 'history.linesRead'), b.rows], [t(b.months ? 'months.total' : 'history.fileTotal'), formatMoney(b.total, 'USD')],
                   [t('history.prepared'), <>{b.preparedBy?.fullName ?? '–'}<span className="block text-[0.8125rem] font-normal text-muted">{formatDateTime(b.createdAt)}</span></>],
                   [t('history.status.PENDING'), b.counts.pending], [t('history.status.APPROVED'), b.counts.approved],
                   b.counts.rejected + b.counts.cancelled > 0 && [t('history.notTaken'), b.counts.rejected + b.counts.cancelled], b.counts.reversed > 0 && [t('history.status.REVERSED'), b.counts.reversed],
@@ -174,7 +175,7 @@ export function HistoryBatch() {
                 </div>
               )}
               {b.can.cancel && <><p className="rounded-2xl bg-sunken px-4 py-3 text-sm text-muted">{t('history.waitOther')}</p><Button variant="secondary" className="w-full" busy={busy} onClick={() => void run('post', `/history/imports/${id}/cancel`, {}, t('history.did.cancel'))}>{t('history.withdraw')}</Button></>}
-              <Section title={t('history.content')}>
+              <Section title={t(b.months ? 'months.detail' : 'history.content')}>
                 <div className="mb-4"><Select label={t('history.state')} value={show} onChange={(e) => setShow(e.target.value as typeof show)}><option value="">{t('common.all')}</option><option value="FAILED">{t('history.failed')}</option>{(['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED', 'REVERSED'] as const).map((s) => <option key={s} value={s}>{t(`history.status.${s}`)}</option>)}</Select></div>
                 <Loaded query={records}>{(items) => items.length === 0 ? <Empty icon={FileCheck} title={t('history.none')} /> : <><RecordList items={items} /><More query={records} /></>}</Loaded>
               </Section>

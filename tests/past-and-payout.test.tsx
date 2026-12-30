@@ -74,7 +74,7 @@ describe('entering the past', () => {
     await userEvent.selectOptions(await screen.findByLabelText('Que voulez-vous ajouter ?'), 'LOAN')
     await userEvent.type(screen.getByLabelText('Montant emprunté'), '300')
     await userEvent.type(screen.getByLabelText('Versé le'), '2024-01-10')
-    await userEvent.type(screen.getByLabelText('Motif de la saisie'), 'Cahier 1')
+    await userEvent.type(screen.getByLabelText('Pourquoi ajoutez-vous ceci ?'), 'Cahier 1')
     await userEvent.click(screen.getByRole('button', { name: 'Vérifier avant d’envoyer' }))
     await waitFor(() => expect(send).toHaveBeenCalledWith('post', '/history/preview', { kind: 'LOAN', memberId: MEMBER, occurredOn: '2024-01-10', amount: '300', reason: 'Cahier 1' }))
     expect(await screen.findByText('Ce que cela changera')).toBeInTheDocument()

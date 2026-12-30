@@ -1,7 +1,7 @@
-import { Activity, ChartColumn, FileText, HandCoins, History, House, Inbox, LayoutGrid, PiggyBank, ScanLine, ShieldCheck, SlidersHorizontal, UserRound, UsersRound, type LucideIcon } from 'lucide-react'
+import { Activity, CalendarDays, ChartColumn, FileText, HandCoins, History, House, Inbox, LayoutGrid, PiggyBank, ScanLine, ShieldCheck, SlidersHorizontal, UserRound, UsersRound, type LucideIcon } from 'lucide-react'
 import type { Role } from '../lib/types'
 
-interface Item { to: string; key: 'home' | 'savings' | 'loans' | 'activity' | 'profile' | 'collect' | 'requests' | 'people' | 'policy' | 'control' | 'reports' | 'more' | 'manage' | 'fiche' | 'history'; icon: LucideIcon }
+interface Item { to: string; key: 'home' | 'savings' | 'loans' | 'activity' | 'profile' | 'collect' | 'requests' | 'people' | 'policy' | 'control' | 'reports' | 'more' | 'manage' | 'fiche' | 'history' | 'dates'; icon: LucideIcon }
 const item = (to: string, key: Item['key'], icon: LucideIcon): Item => ({ to, key, icon })
 
 const profile = item('/profile', 'profile', UserRound)
@@ -13,6 +13,7 @@ const reports = item('/reports', 'reports', ChartColumn)
 const savings = item('/savings', 'savings', PiggyBank)
 const fiche = item('/fiche', 'fiche', FileText)
 const history = item('/history', 'history', History)
+const dates = item('/dates', 'dates', CalendarDays)
 const counter = item('/', 'collect', ScanLine)
 const requests = item('/requests', 'requests', Inbox)
 
@@ -22,10 +23,10 @@ export const PHONE: Record<Role, Item[]> = {
   ADMIN: [counter, loans, requests, history, profile],
   SUPERADMIN: [home, loans, people, activity, item('/more', 'more', LayoutGrid)],
 }
-export const MORE: Item[] = [history, reports, item('/policy', 'policy', SlidersHorizontal), item('/control', 'control', ShieldCheck), profile]
+export const MORE: Item[] = [dates, history, reports, item('/policy', 'policy', SlidersHorizontal), item('/control', 'control', ShieldCheck), profile]
 export const DESKTOP: Record<Role, Item[]> = {
   PARTNER: [home, fiche, savings, loans, activity, profile],
-  ADMIN: [counter, loans, requests, history, activity, profile],
+  ADMIN: [counter, loans, requests, dates, history, activity, profile],
   SUPERADMIN: [home, loans, people, activity, ...MORE],
 }
 
