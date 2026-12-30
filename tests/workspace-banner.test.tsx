@@ -23,11 +23,12 @@ describe('where a staff member is', () => {
 
 describe('the loan rule', () => {
   beforeEach(async () => void (await i18n.changeLanguage('fr')))
-  it('states amount plus the monthly rate, from the day of payout, with the example from the server', () => {
-    render(<LoanRule rule={{ rateBps: 250, interestRule: 'FULL_MONTH', example: { currency: 'USD', amount: '1000.00', interest: '25.00', total: '1025.00' } }} />)
+  it('says the interest is paid once at pickup, never monthly, with the example from the server', () => {
+    render(<LoanRule rule={{ rateBps: 250, interestRule: 'UPFRONT', example: { currency: 'USD', amount: '1000.00', interest: '25.00', group: '20.00', company: '5.00', toRepay: '1000.00' } }} />)
     const text = plain(document.body.textContent)
-    expect(text).toContain('la somme empruntée plus 2,5 % par mois')
-    expect(text).toContain('le premier mois est dû dès ce jour')
-    expect(text).toContain('1 025,00 $')
+    expect(text).toContain('L’intérêt est de 2,5 % du montant. Vous le payez une seule fois')
+    expect(text).toContain('Rien ne s’ajoute chaque mois')
+    expect(text).toContain('vous payez 25,00 $ au retrait, vous recevez 1 000,00 $, puis vous remboursez 1 000,00 $')
+    expect(text).not.toContain('par mois')
   })
 })

@@ -1,15 +1,45 @@
-import { ChevronRight, Inbox, ScanLine, Search, UsersRound } from 'lucide-react'
+import { ChevronRight, CircleAlert, Clock, HandCoins, History, PiggyBank, ScanLine, Search, Undo2, UsersRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import { LoanRow } from '../../components/financial'
 import { StaffConfirmations } from '../../components/Confirmations'
 import { Scanner } from '../../components/Scanner'
-import { Badge, Button, Card, Empty, Input, Loaded, PageTitle, Pager, Segmented, Skeleton } from '../../components/ui'
+import { Badge, Button, Card, Empty, Input, Loaded, PageTitle, Pager, Section, Segmented, Skeleton } from '../../components/ui'
 import { useApi } from '../../lib/api'
+import { cx } from '../../lib/cx'
 import { formatMoney, isZero } from '../../lib/format'
-import type { Currency, Money, Page, PartnerRow, PaymentRequest } from '../../lib/types'
+import type { Currency, Loan, Money, Page, PartnerRow } from '../../lib/types'
 
-interface Today { count: number; totals: ({ currency: Currency; total: Money } & Record<'CASH' | 'MOBILE_MONEY' | 'BANK', Money>)[] }
+interface Today { count: number; paidOutCount: number; totals: ({ currency: Currency; total: Money; paidOut: Money } & Record<'CASH' | 'MOBILE_MONEY' | 'BANK', Money>)[] }
+
+interface Desk {
+  counts: Record<'contributions' | 'repayments' | 'toPayOut' | 'dueSoon' | 'overdue' | 'history', number>
+  toPayOut: Loan[]; dueSoon: Loan[]; overdue: Loan[]
+}
+
+/** What is waiting for the admin, each with the way to deal with it. */
+function DeskTiles({ counts }: { counts: Desk['counts'] }) {
+  const { t } = useTranslation()
+  const tiles = [
+    ['contributions', '/requests', PiggyBank], ['repayments', '/requests', Undo2], ['toPayOut', '/loans?status=OPEN', HandCoins], ['dueSoon', '/loans?status=ACTIVE', Clock], ['overdue', '/loans?status=LATE', CircleAlert], ['history', '/history', History],
+  ] as const
+  return (
+    <ul className="mb-7 grid grid-cols-2 gap-3 md:grid-cols-3">
+      {tiles.map(([key, to, Icon]) => {
+        const some = counts[key] > 0
+        return (
+          <li key={key}>
+            <Link to={to} className={cx('flex h-full items-center gap-2.5 rounded-3xl border p-3 transition hover:border-brand/40', some ? (key === 'overdue' ? 'border-danger/40 bg-danger-tint' : 'border-line bg-surface shadow-card') : 'border-line bg-surface/60')}>
+              <span className={cx('grid size-9 shrink-0 place-items-center rounded-xl', some ? (key === 'overdue' ? 'text-danger' : 'bg-tint text-brand') : 'bg-sunken text-muted')}><Icon className="size-5" aria-hidden /></span>
+              <span className="min-w-0"><span className={cx('block text-xl leading-tight font-bold', some && key === 'overdue' && 'text-danger')}>{counts[key]}</span><span className="block text-[0.8125rem] leading-tight text-muted">{t(`desk.${key}`)}</span></span>
+            </Link>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
 
 export function Collect() {
   const { t } = useTranslation()
@@ -27,32 +57,32 @@ export function Collect() {
   }, [text])
 
   const today = useApi<Today>('/collect/today')
-  // The badge counts every waiting payment, not only the first page.
-  const requests = useApi<{ items: PaymentRequest[]; total: number }>('/collect/requests', { limit: 1 })
+  const desk = useApi<Desk>('/collect/dashboard')
   const partners = useApi<Page<PartnerRow>>('/collect/partners', { page, ...(search ? { search } : {}), ...(debt === 'debt' ? { debt: '1' } : {}) })
-  const waiting = requests.data?.total ?? 0
+  const followed = [['toPayOut', desk.data?.toPayOut], ['overdue', desk.data?.overdue], ['dueSoon', desk.data?.dueSoon]] as const
   return (
     <>
       <PageTitle title={t('collect.title')} />
+      <Loaded query={desk} skeleton={<Skeleton className="mb-7 h-40" />}>{(d) => <DeskTiles counts={d.counts} />}</Loaded>
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
         <div className="space-y-3 lg:order-2">
           <StaffConfirmations />
-          {waiting > 0 && (
-            <Link to="/requests" className="flex min-h-14 items-center gap-3 rounded-2xl bg-notice-tint px-4 font-medium text-notice">
-              <Inbox className="size-5" aria-hidden /><span className="flex-1">{t('collect.toConfirm', { count: waiting })}</span><ChevronRight className="size-5" aria-hidden />
-            </Link>
-          )}
           {today.data && (
             <Card>
               <div className="flex items-baseline justify-between gap-3"><p className="text-sm text-muted">{t('collect.today')}</p><p className="text-sm whitespace-nowrap text-muted">{t('collect.count', { count: today.data.count })}</p></div>
-              {today.data.totals.filter((x) => x.currency === 'USD' || !isZero(x.total)).map((x) => (
+              {today.data.totals.map((x) => (
                 <div key={x.currency} className="mt-2">
                   <p className="money text-2xl font-bold tracking-tight">{formatMoney(x.total, x.currency)}</p>
                   {(['CASH', 'MOBILE_MONEY', 'BANK'] as const).filter((m) => !isZero(x[m]) && x[m] !== x.total).map((m) => <p key={m} className="flex justify-between text-sm text-muted"><span>{t(`method.${m}`)}</span><span className="money">{formatMoney(x[m], x.currency)}</span></p>)}
+                  <p className="mt-3 flex justify-between border-t border-line pt-3 text-sm"><span className="text-muted">{t('collect.paidOut')} ({today.data!.paidOutCount})</span><span className="money font-semibold">{formatMoney(x.paidOut, x.currency)}</span></p>
                 </div>
               ))}
+              <Link to="/activity" className="mt-3 inline-block py-1 text-sm font-semibold text-brand hover:underline">{t('collect.myHistory')}</Link>
             </Card>
           )}
+          {followed.map(([key, items]) => items && items.length > 0 && (
+            <Section key={key} title={t(`desk.${key}`)} className="pt-3"><div className="space-y-3">{items.map((l) => <LoanRow key={l.id} loan={l} to={`/loans/${l.id}`} />)}</div></Section>
+          ))}
         </div>
         <div className="min-w-0">
           <div className="flex items-end gap-3">

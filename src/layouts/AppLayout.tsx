@@ -31,8 +31,9 @@ export function AppLayout() {
   const { t } = useTranslation()
   const { user, organisation } = useMe()
   const { pathname } = useLocation()
-  // Staff switch between their own money (/me) and the management of everyone else's.
-  const staff = user.role !== 'PARTNER'
+  // Superadmins switch between their own money (/me) and the management of everyone else's. Admins only
+  // work at the counter: they have no space of their own.
+  const staff = user.role === 'SUPERADMIN'
   const inPersonal = useInPersonalSpace()
   const personal = staff && inPersonal
   const phone = personal ? PERSONAL : PHONE[user.role]

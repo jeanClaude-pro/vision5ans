@@ -18,7 +18,7 @@ const WAIT = 'bg-notice-tint text-notice'
 const BAD = 'bg-danger-tint text-danger'
 const CALM = 'bg-sunken text-muted'
 const LOOK: Record<string, [LucideIcon, string]> = {
-  CONTRIBUTION: [ArrowDownLeft, GOOD], REPAYMENT: [HandCoins, GOOD], DISBURSEMENT: [ArrowUpRight, GOOD], REVERSAL: [Undo2, CALM], CONTRIBUTION_REVERSED: [Undo2, CALM], REPAYMENT_REVERSED: [Undo2, CALM],
+  CONTRIBUTION: [ArrowDownLeft, GOOD], REPAYMENT: [HandCoins, GOOD], DISBURSEMENT: [ArrowUpRight, GOOD], INTEREST: [Percent, GOOD], REVERSAL: [Undo2, CALM], DISBURSEMENT_REVERSED: [Undo2, CALM], INTEREST_REVERSED: [Undo2, CALM], CONTRIBUTION_REVERSED: [Undo2, CALM], REPAYMENT_REVERSED: [Undo2, CALM],
   LOAN_SUBMITTED: [Clock, WAIT], LOAN_APPROVED: [Check, GOOD], LOAN_REJECTED: [X, BAD], LOAN_CANCELLED: [X, CALM], LOAN_REPAID: [BadgeCheck, GOOD], INTEREST_CHARGED: [Percent, CALM],
   REQUEST_PENDING: [Clock, WAIT], REQUEST_REJECTED: [X, BAD], REQUEST_CANCELLED: [X, CALM], ACCOUNT_CREATED: [UserRound, CALM], ACCOUNT_OPENED: [BadgeCheck, GOOD],
 }
@@ -36,8 +36,9 @@ export function Timeline({ limit }: { limit?: number }) {
     const money = Object.fromEntries(Object.entries(i.values).map(([k, v]) => [k, hidden ? '••••' : formatMoney(v, i.currency!)]))
     const text = { ...i.text, ...money, ...(i.text.dueOn ? { dueOn: formatDay(i.text.dueOn) } : {}) }
     const variant =
-      i.kind === 'CONTRIBUTION' && !i.values.balance ? 'CONTRIBUTION_SHORT'
-        : i.kind === 'REPAYMENT' ? (!i.values.balance ? 'REPAYMENT_SHORT' : isZero(i.values.balance) ? 'REPAYMENT_LAST' : 'REPAYMENT')
+      i.text.origin && i.text.origin !== 'CURRENT' && ['CONTRIBUTION', 'REPAYMENT', 'DISBURSEMENT', 'INTEREST'].includes(i.kind) ? `PAST_${i.kind}`
+        : i.kind === 'CONTRIBUTION' && !i.values.balance ? 'CONTRIBUTION_SHORT'
+        : i.kind === 'REPAYMENT' ? (!i.values.balance ? 'REPAYMENT_SHORT' : isZero(i.values.interest ?? '0') ? (isZero(i.values.balance) ? 'REPAYMENT_CAPITAL_LAST' : 'REPAYMENT_CAPITAL') : isZero(i.values.balance) ? 'REPAYMENT_LAST' : 'REPAYMENT')
           : i.kind === 'REQUEST_PENDING' && i.text.payment === 'REPAYMENT' ? 'REQUEST_PENDING_REPAYMENT' : i.kind
     return t(`story.${variant}` as 'story.CONTRIBUTION', text)
   }

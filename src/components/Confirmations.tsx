@@ -20,7 +20,7 @@ import { Button, Card, ErrorNote, PasswordInput, Rows, Section, Segmented, Sheet
  */
 
 export interface ChallengeBody {
-  kind: Challenge['kind']; currency: Currency; amount?: Money; loanId?: string; method: Method; externalRef?: string
+  kind: Challenge['kind']; currency: Currency; amount?: Money; loanId?: string; method: Method; externalRef?: string; interestMethod?: Method; interestRef?: string
 }
 
 const FINAL = ['DONE', 'REFUSED', 'CANCELLED', 'FAILED', 'EXPIRED'] as const
@@ -33,6 +33,7 @@ export function ChallengeRows({ c, className }: { c: Challenge; className?: stri
     <Rows className={className} rows={[
       [t('operation.amount'), <b key="a" className="money">{formatMoney(c.amount, c.currency)}</b>],
       [t('ops.type'), t(`operation.${c.kind}`)],
+      c.interest ? [t('payout.interestToPay'), <b key="i" className="money">{formatMoney(c.interest.amount, c.currency)} <span className="font-normal text-muted">({t(`method.${c.interest.method}`)})</span></b>] : null,
       [t('operation.partner'), `${c.partner.fullName}, ${c.partner.reference}`],
       [t('confirm.with'), `${c.staff.fullName}, ${c.staff.reference}`],
       c.loan?.reference ? [t('loan.title'), c.loan.reference] : null,
@@ -334,7 +335,7 @@ export function HolderScan({ onStaff, onClose }: { onStaff: (staff: { code: stri
   if (found) return <ApproveChallenge challenge={found.challenge} {...(found.token ? { token: found.token } : {})} onClose={onClose} />
   return (
     <CodeScanner
-      title={t('confirm.scanTitle')} hint={t('confirm.scanHint')} manualLabel={t('confirm.manual')} placeholder="VS-0001" unknownText={t('confirm.staffOnly')}
+      title={t('confirm.scanTitle')} hint={t('confirm.scanHint')} manualLabel={t('confirm.manual')} placeholder="VS-0002" unknownText={t('confirm.staffOnly')}
       onClose={onClose}
       onCode={async (code) => {
         const answer = await send<{ challenge?: Challenge; staff?: { fullName: string; reference: string } }>('post', '/partner/challenges/inspect', { code })

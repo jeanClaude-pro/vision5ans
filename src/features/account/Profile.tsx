@@ -1,9 +1,9 @@
-import { Download, KeyRound, LogOut, MonitorSmartphone, ShieldCheck } from 'lucide-react'
+import { Download, FileText, KeyRound, LogOut, MonitorSmartphone, ShieldCheck } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LanguageSwitch } from '../../components/LanguageSwitch'
 import { MembershipCard } from '../../components/MembershipCard'
-import { Button, Card, ErrorNote, Input, Loaded, PageTitle, PasswordInput, Section, Segmented, Sheet } from '../../components/ui'
+import { Button, ButtonLink, Card, ErrorNote, Input, Loaded, PageTitle, PasswordInput, Section, Segmented, Sheet } from '../../components/ui'
 import { get, logout, useApi } from '../../lib/api'
 import { formatDateTime } from '../../lib/format'
 import type { Me } from '../../lib/types'
@@ -31,6 +31,7 @@ export function Profile() {
       <div className="grid gap-x-8 gap-y-8 lg:grid-cols-2">
         <div className="min-w-0 space-y-8">
           <Card><p className="text-xl font-bold tracking-tight">{user.fullName}</p><p className="mt-1 text-muted">{user.reference} · {t(`role.${user.role}`)}</p>{(user.phone ?? user.email) && <p className="text-muted">{user.phone ?? user.email}</p>}</Card>
+          <Section title={t('fiche.mine')} hint={t(user.role === 'ADMIN' ? 'fiche.adminNote' : 'fiche.profileHint')}><ButtonLink variant="secondary" icon={FileText} to={user.role === 'PARTNER' ? '/fiche' : '/me/fiche'}>{t('fiche.open')}</ButtonLink></Section>
           <Section title={t('profile.card')}><MembershipCard /></Section>
         </div>
         <div className="min-w-0 space-y-8">
@@ -51,7 +52,7 @@ export function Profile() {
               </Line>
             </Card>
           </Section>
-          <Section title={t('profile.sessions')}>
+          <Section title={t('profile.sessions')} hint={t('profile.sessionsHint')}>
             <Loaded query={sessions}>
               {({ items }) => (
                 <Card className="divide-y divide-line py-1">

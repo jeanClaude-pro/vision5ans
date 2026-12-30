@@ -39,11 +39,57 @@ export function Schedule({ items, currency, title, hint }: { items: Instalment[]
   )
 }
 
+const FIXED = ['UPFRONT', 'HISTORICAL']
+
+/** How much of the capital is repaid, in words and as a bar. */
+export function LoanProgress({ loan, className }: { loan: Loan; className?: string }) {
+  const { t } = useTranslation()
+  return (
+    <div className={className}>
+      <div className="h-2.5 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-label={t('loan.progress')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={loan.paidPercent}>
+        <div className="h-full rounded-full bg-emerald-bright" style={{ width: `${loan.paidPercent}%` }} />
+      </div>
+      <p className="mt-2 text-sm text-muted">{t('loan.progressText', { percent: loan.paidPercent })}</p>
+    </div>
+  )
+}
+
+/** The whole file of a loan: dates, people, interest and its shares. What nobody recorded is said to be missing. */
+export function LoanFacts({ loan }: { loan: Loan }) {
+  const { t } = useTranslation()
+  const money = (v: Money) => <Amount value={v} currency={loan.currency} always={Boolean(loan.partner)} />
+  const past = loan.origin !== 'CURRENT'
+  const unknown = <span className="font-normal text-muted">{t('fiche.unknown')}</span>
+  const paid = isZero(loan.interestOutstanding)
+  return (
+    <Rows rows={[
+      [t('operation.reference'), loan.reference],
+      Boolean(loan.originalRef) && [t('history.originalRef'), loan.originalRef],
+      !past && [t('loan.requestedOn'), formatDay(loan.createdAt)],
+      !past && Boolean(loan.approvedAt) && [t('loan.approvedOn'), <>{formatDay(loan.approvedAt!)}{loan.approvedBy && <span className="block text-[0.8125rem] font-normal text-muted">{t('fiche.by', { name: loan.approvedBy.fullName })}</span>}</>],
+      Boolean(loan.disbursedOn) && [t('loan.since'), <>{formatDay(loan.disbursedOn!)}{loan.disbursedBy && <span className="block text-[0.8125rem] font-normal text-muted">{t('fiche.by', { name: loan.disbursedBy.fullName })}</span>}</>],
+      Boolean(loan.termMonths) && [t('loan.term'), t('loan.months', { count: loan.termMonths! })],
+      Boolean(loan.disbursedOn) && FIXED.includes(loan.interestRule ?? '') && [t('loan.deadline'), loan.dueOn ? formatDay(loan.dueOn) : unknown],
+      [t('loan.borrowed'), money(loan.amount)],
+      [t(loan.interestRule === 'FULL_MONTH' || loan.interestRule === 'DAILY' ? 'loan.rateMonthly' : 'loan.rate'), loan.rateBps === null ? unknown : formatRate(loan.rateBps)],
+      [t('loan.interestTotal'), loan.missing.includes('INTEREST') && isZero(loan.interestTotal) ? unknown : money(loan.interestTotal)],
+      loan.groupInterest !== null && [t('operation.groupShare'), money(loan.groupInterest)],
+      loan.companyInterest !== null && [t('operation.companyShare'), money(loan.companyInterest)],
+      Boolean(loan.disbursedOn) && [t('loan.interestState'), paid ? <>{t('instalment.PAID')}{loan.interestPaidOn && <span className="block text-[0.8125rem] font-normal text-muted">{formatDay(loan.interestPaidOn)}</span>}</> : <>{t('loan.interestDue')} : {money(loan.interestOutstanding)}</>],
+      Boolean(loan.closedAt) && [t('loan.closedOn'), formatDay(loan.closedAt!)],
+      Boolean(loan.purpose) && [t('loan.purposeShort'), loan.purpose],
+      Boolean(loan.reason) && [t('loan.reason'), loan.reason],
+    ]} />
+  )
+}
+
 /** Everything about one loan. Used by the partner, the admin and the superadmin. */
 export function LoanBody({ loan }: { loan: Loan }) {
   const { t } = useTranslation()
   const money = (v: Money) => <Amount value={v} currency={loan.currency} always={Boolean(loan.partner)} />
   const active = loan.status === 'ACTIVE'
+  const waiting = loan.status === 'SUBMITTED' || loan.status === 'APPROVED'
+  const fixed = FIXED.includes(loan.interestRule ?? '')
   return (
     <div className="space-y-8">
       <Card>
@@ -52,33 +98,25 @@ export function LoanBody({ loan }: { loan: Loan }) {
           <LoanBadge loan={loan} />
         </div>
         <p className="mt-1 text-4xl font-bold tracking-tight">{money(active ? loan.totalDue : loan.amount)}</p>
-        {active && <p className="mt-1 text-sm text-muted">{t('loan.dueTodayHint')}</p>}
+        {active && <p className="mt-1 text-sm text-muted">{t(fixed ? 'loan.dueTodayFixed' : 'loan.dueTodayHint')}</p>}
+        {waiting && loan.interestRule === 'UPFRONT' && <p className="mt-3 rounded-2xl bg-tint px-4 py-3 text-[0.9375rem] text-brand">{t(loan.partner ? 'loan.atPayoutStaff' : 'loan.atPayout', { interest: formatMoney(loan.interestTotal, loan.currency), amount: formatMoney(loan.amount, loan.currency) })}</p>}
 
-        {loan.paidPercent !== undefined && (
-          <div className="mt-5">
-            <div className="h-2.5 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-label={t('loan.progress')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={loan.paidPercent}>
-              <div className="h-full rounded-full bg-emerald-bright" style={{ width: `${loan.paidPercent}%` }} />
-            </div>
-            <p className="mt-2 text-sm text-muted">{t('loan.progressText', { percent: loan.paidPercent })}</p>
-          </div>
-        )}
+        {loan.disbursedOn && loan.status !== 'CANCELLED' && <LoanProgress loan={loan} className="mt-5" />}
         {active && loan.nextDueOn && (
           <div className={cx('mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-2xl px-4 py-3 text-[0.9375rem]', loan.overdue ? 'bg-danger-tint text-danger' : 'bg-sunken')}>
-            <span>{t('loan.nextPayment')}, {loan.overdue ? t('loan.lateSince', { date: formatDay(loan.nextDueOn) }) : t('loan.dueOn', { date: formatDay(loan.nextDueOn) })}</span>
+            <span>{t(fixed ? 'loan.deadlineTitle' : 'loan.nextPayment')}, {loan.overdue ? t('loan.lateSince', { date: formatDay(loan.nextDueOn) }) : t('loan.dueOn', { date: formatDay(loan.nextDueOn) })}</span>
             <span className="font-semibold">{money(loan.nextAmount)}</span>
           </div>
         )}
         <Rows className="mt-2" rows={[
           active && [t('loan.principalLeft'), money(loan.principalOutstanding)],
-          active && [t('loan.interestDue'), money(loan.interestOutstanding)],
+          active && !isZero(loan.interestOutstanding) && [t('loan.interestDue'), money(loan.interestOutstanding)],
           Boolean(loan.disbursedOn) && [t('loan.principalPaid'), money(loan.principalPaid)],
           Boolean(loan.disbursedOn) && [t('loan.interestPaid'), money(loan.interestPaid)],
-          Boolean(loan.purpose) && [t('loan.purposeShort'), loan.purpose],
-          Boolean(loan.reason) && [t('loan.reason'), loan.reason],
         ]} />
       </Card>
 
-      {active && loan.estimatedRemaining && (
+      {active && !fixed && loan.estimatedRemaining && (
         <Section title={t('loan.untilEnd')} hint={t('loan.untilEndHint')}>
           <Card className="py-2"><Rows rows={[
             [t('loan.dueToday'), money(loan.totalDue)],
@@ -88,23 +126,14 @@ export function LoanBody({ loan }: { loan: Loan }) {
           ]} /></Card>
         </Section>
       )}
-      {loan.schedule && loan.status !== 'REPAID' && <Schedule items={loan.schedule} currency={loan.currency} title={t('loan.schedule')} hint={t('loan.scheduleHint')} />}
+      {loan.schedule && !fixed && loan.status !== 'REPAID' && <Schedule items={loan.schedule} currency={loan.currency} title={t('loan.schedule')} hint={t('loan.scheduleHint')} />}
 
       <Section title={t('loan.terms')}>
-        <Card className="py-2"><Rows rows={[
-          [t('loan.borrowed'), money(loan.amount)],
-          Boolean(loan.rateBps) && [t('loan.rate'), formatRate(loan.rateBps!)],
-          Boolean(loan.interestRule) && [t('policy.rule'), t(`policy.${loan.interestRule!}`)],
-          [t('loan.term'), t('loan.months', { count: loan.termMonths })],
-          Boolean(loan.expectedTotal) && [t('loan.expectedTotal'), money(loan.expectedTotal!)],
-          [t('loan.requestedOn'), formatDay(loan.createdAt)],
-          Boolean(loan.disbursedOn) && [t('loan.since'), formatDay(loan.disbursedOn!)],
-          Boolean(loan.closedAt) && [t('loan.closedOn'), formatDay(loan.closedAt!)],
-          [t('operation.reference'), loan.reference],
-        ]} /></Card>
+        <Card className="py-2"><LoanFacts loan={loan} /></Card>
+        {loan.interestRule && <p className="mt-3 text-sm text-muted">{t(`policy.ruleHint${loan.interestRule}`)}</p>}
       </Section>
 
-      {loan.charges && loan.charges.length > 0 && (
+      {loan.charges && !fixed && loan.charges.length > 0 && (
         <Section title={t('loan.charges')} hint={t('loan.chargesHint')}>
           <ul className="divide-y divide-line rounded-3xl border border-line bg-surface px-4 text-[0.9375rem]">
             {loan.charges.map((c) => (
@@ -120,7 +149,7 @@ export function LoanBody({ loan }: { loan: Loan }) {
           </ul>
         </Section>
       )}
-      {active && <Explain topics={['interest', 'early', 'late']} />}
+      {active && <Explain topics={fixed ? ['interest', 'early', 'late'] : ['monthly', 'early']} />}
     </div>
   )
 }

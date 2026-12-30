@@ -1,4 +1,4 @@
-import { Clock, Eye, EyeOff, HandCoins, Plus, QrCode, ScanLine, Undo2, type LucideIcon } from 'lucide-react'
+import { Clock, Eye, EyeOff, FileText, HandCoins, PiggyBank, Plus, QrCode, ScanLine, ScrollText, Undo2, type LucideIcon } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
@@ -7,7 +7,7 @@ import { Amount } from '../../components/financial'
 import { MembershipCard } from '../../components/MembershipCard'
 import { ChooseWithStaff, HolderScan, HolderStart, PendingConfirmations } from '../../components/Confirmations'
 import { PaymentSheet } from '../../components/MoneyFlow'
-import { Card, IconButton, Loaded, Section, SectionLink, Segmented, Sheet, Skeleton } from '../../components/ui'
+import { Card, IconButton, Loaded, Section, SectionLink, Sheet, Skeleton } from '../../components/ui'
 import { useApi } from '../../lib/api'
 import { cx } from '../../lib/cx'
 import { formatShortDay, isZero } from '../../lib/format'
@@ -24,6 +24,8 @@ export interface Dashboard {
   currencies: { currency: Currency; savings: Money; debt: Money; principal: Money; interest: Money }[]
   nextPayment: Loan | null
   pendingRequests: number
+  contributed: Money
+  archive: { currency: Currency; savings: Money; debt: Money }[]
 }
 
 /** Each block asks for its own data: a slow or failed one never holds back the others. */
@@ -33,7 +35,7 @@ export function PartnerHome() {
   const { user } = useMe()
   const navigate = useNavigate()
   const { hidden, toggleHidden } = useUi()
-  const [currency, setCurrency] = useState<Currency>('USD')
+  const currency: Currency = 'USD'
   const [sheet, setSheet] = useState<'CONTRIBUTION' | 'REPAYMENT' | 'CARD' | 'SCAN' | null>(null)
   // A staff card scanned by the holder, then the operation chosen with that person.
   const [staff, setStaff] = useState<{ code: string; fullName: string; reference: string } | null>(null)
@@ -43,7 +45,7 @@ export function PartnerHome() {
     setWithStaff(null)
   }
   const dashboard = useApi<Dashboard>('/partner/dashboard')
-  const contributions = useApi<Contributions>('/partner/contributions', { currency })
+  const contributions = useApi<Contributions>('/partner/contributions')
   const loans = useApi<{ items: Loan[] }>('/partner/loans')
   const active = loans.data?.items.filter((l) => l.status === 'ACTIVE') ?? []
 
@@ -56,7 +58,6 @@ export function PartnerHome() {
           <Loaded query={dashboard} skeleton={<Skeleton className="h-60 rounded-[1.75rem]" />}>
             {(d) => {
               const c = d.currencies.find((x) => x.currency === currency)!
-              const other = d.currencies.some((x) => x.currency === 'CDF' && (!isZero(x.savings) || !isZero(x.debt)))
               return (
                 <>
                   <div className="rounded-[1.75rem] bg-emerald-deep p-5 text-white shadow-card sm:p-6">
@@ -65,18 +66,18 @@ export function PartnerHome() {
                       <IconButton className="-my-2 -mr-2 hover:bg-white/10" aria-pressed={hidden} label={hidden ? t('home.show') : t('home.hide')} icon={hidden ? EyeOff : Eye} onClick={toggleHidden} />
                     </div>
                     <Amount value={c.savings} currency={currency} className="mt-1 block text-[2.5rem] leading-tight font-bold tracking-tight" />
-                    <p className="mt-1 text-sm text-white/80">{t('home.savingsHint')}</p>
+                    <p className="mt-1 text-sm text-white/80">{t('home.contributed')} : <Amount value={d.contributed} currency={currency} className="font-semibold text-white" /></p>
                     <div className="mt-5 flex items-end justify-between gap-4 border-t border-white/15 pt-4">
                       <div>
                         <p className="text-sm text-white/80">{t('home.debt')}</p>
                         {isZero(c.debt) ? <p className="mt-0.5 font-semibold">{t('home.noDebt')}</p> : (
-                          <><Amount value={c.debt} currency={currency} className="mt-0.5 block text-xl font-semibold" /><p className="mt-0.5 text-sm text-white/80">{t('operation.principal')} <Amount value={c.principal} currency={currency} /> + {t('operation.interest').toLowerCase()} <Amount value={c.interest} currency={currency} /></p></>
+                          <><Amount value={c.debt} currency={currency} className="mt-0.5 block text-xl font-semibold" />{!isZero(c.interest) && <p className="mt-0.5 text-sm text-white/80">{t('operation.principal')} <Amount value={c.principal} currency={currency} /> + {t('operation.interest').toLowerCase()} <Amount value={c.interest} currency={currency} /></p>}</>
                         )}
                       </div>
                       <p className="text-sm font-medium text-gold">{user.reference}</p>
                     </div>
                   </div>
-                  {(other || currency === 'CDF') && <div className="mt-6"><Segmented showLabel={false} label={t('common.currency')} value={currency} onChange={setCurrency} options={[{ value: 'USD', label: 'USD' }, { value: 'CDF', label: 'CDF' }]} /></div>}
+                  {d.archive.length > 0 && <p className="mt-3 rounded-2xl bg-sunken px-4 py-3 text-sm text-muted">{t('home.archive')} {d.archive.map((a) => <Amount key={a.currency} value={a.savings} currency={a.currency} className="font-semibold text-ink" />)}</p>}
                 </>
               )
             }}
@@ -96,6 +97,11 @@ export function PartnerHome() {
               <Clock className="size-5 shrink-0" aria-hidden />{t('home.pending', { count: dashboard.data.pendingRequests })}
             </Link>
           )}
+          <nav aria-label={t('home.shortcuts')} className="grid grid-cols-2 gap-3">
+            {([['/fiche', 'fiche.mine', FileText], ['/fiche?tab=contributions', 'home.myContributions', PiggyBank], ['/fiche?tab=loans', 'home.myRepayments', HandCoins], ['/fiche?tab=statement', 'home.myStatements', ScrollText]] as const).map(([to, label, Icon]) => (
+              <Link key={to} to={personal(to)} className="flex min-h-14 items-center gap-3 rounded-2xl border border-line bg-surface px-4 text-[0.9375rem] font-medium transition hover:border-brand/40"><Icon className="size-5 shrink-0 text-brand" aria-hidden /><span className="min-w-0">{t(label)}</span></Link>
+            ))}
+          </nav>
           {dashboard.data?.nextPayment?.nextDueOn && <NextPayment loan={dashboard.data.nextPayment} />}
           <Loaded query={contributions} skeleton={<Skeleton className="h-28" />}>{(c) => <PeriodGoal data={c} />}</Loaded>
         </div>

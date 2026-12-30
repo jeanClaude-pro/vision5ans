@@ -11,7 +11,7 @@ export function PartnerActivity() {
     <div className="mx-auto max-w-3xl">
       <PageTitle title={t('nav.activity')} />
       <div className="mb-6"><Segmented showLabel={false} label={t('nav.activity')} value={view} onChange={setView} options={[{ value: 'story', label: t('activity.story') }, { value: 'payments', label: t('activity.payments') }]} /></div>
-      {view === 'story' ? <Timeline /> : <Operations url="/partner/operations" types={['CONTRIBUTION', 'REPAYMENT', 'DISBURSEMENT', 'REVERSAL']} />}
+      {view === 'story' ? <Timeline /> : <Operations url="/partner/operations" types={['CONTRIBUTION', 'REPAYMENT', 'DISBURSEMENT', 'INTEREST', 'REVERSAL']} />}
     </div>
   )
 }

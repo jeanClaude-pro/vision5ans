@@ -1,12 +1,12 @@
-import { ArrowDownLeft, ArrowUpRight, Building2, Check, ChevronRight, Clock, Download, HandCoins, Undo2, X, type LucideIcon } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, Banknote, Building2, Check, ChevronRight, CircleDot, Clock, Download, HandCoins, History, Percent, Undo2, X, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { download } from '../lib/api'
 import { errorText } from '../lib/errors'
-import { formatDateTime, formatMoney, formatShortDay } from '../lib/format'
-import type { Currency, Loan, LoanStatus, Money, Operation, OperationType, PaymentRequest } from '../lib/types'
+import { formatDateTime, formatDay, formatMoney, formatShortDay } from '../lib/format'
+import type { Currency, Loan, LoanStage, Money, Operation, OperationType, Origin, PaymentRequest } from '../lib/types'
 import { useUi } from '../stores/ui'
 import { Badge, Button, Rows, Sheet } from './ui'
 import { cx } from '../lib/cx'
@@ -18,11 +18,20 @@ export function Amount({ value, currency, always, className }: { value: Money; c
 }
 
 const ICONS: Record<OperationType, LucideIcon> = {
-  CONTRIBUTION: ArrowDownLeft, REPAYMENT: HandCoins, DISBURSEMENT: ArrowUpRight, COMPANY_PAYOUT: Building2, REVERSAL: Undo2,
+  CONTRIBUTION: ArrowDownLeft, REPAYMENT: HandCoins, DISBURSEMENT: ArrowUpRight, INTEREST: Percent, OPENING_CASH: Banknote, COMPANY_PAYOUT: Building2, REVERSAL: Undo2,
 }
 
-/** `staff` shows the partner's name first; a partner reading their own list sees the type first. */
-export function OperationList({ items, staff, footer }: { items: Operation[]; staff?: boolean | undefined; footer?: ((op: Operation, close: () => void) => React.ReactNode) | undefined }) {
+/** Shown on what comes from before the app. Nothing on today's operations. */
+export function OriginBadge({ origin }: { origin: Origin }) {
+  const { t } = useTranslation()
+  return origin === 'CURRENT' ? null : <Badge tone="neutral" icon={History}>{t(`origin.${origin}`)}</Badge>
+}
+
+/**
+ * `staff` shows the partner's name first; a partner reading their own list sees the type first. `detailed`
+ * adds what an account statement needs: full date, reference, and who confirmed it.
+ */
+export function OperationList({ items, staff, detailed, footer }: { items: Operation[]; staff?: boolean | undefined; detailed?: boolean | undefined; footer?: ((op: Operation, close: () => void) => React.ReactNode) | undefined }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState<Operation | null>(null)
   return (
@@ -40,9 +49,12 @@ export function OperationList({ items, staff, footer }: { items: Operation[]; st
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{name}</span>
-                  <span className="block truncate text-[0.8125rem] text-muted">
-                    {staff && op.partner ? `${t(`operation.${op.type}`)} · ` : ''}{formatShortDay(op.createdAt)}
+                  <span className={cx('block text-[0.8125rem] text-muted', !detailed && 'truncate')}>
+                    {staff && op.partner ? `${t(`operation.${op.type}`)} · ` : ''}{!op.effectiveAt ? t('fiche.unknownDate') : detailed || op.origin !== 'CURRENT' ? formatDay(op.effectiveAt) : formatShortDay(op.effectiveAt)}
                   </span>
+                  {detailed && <span className="block text-[0.8125rem] text-muted">{op.reference}</span>}
+                  {detailed && op.recordedBy && <span className="block text-[0.8125rem] text-muted">{t(`method.${op.method}`)} · {t('fiche.confirmedBy', { name: op.recordedBy.fullName })}</span>}
+                  {op.origin !== 'CURRENT' && <span className="mt-1 block"><OriginBadge origin={op.origin} /></span>}
                 </span>
                 <span className="shrink-0 text-right">
                   <Amount value={op.amount} currency={op.currency} always={Boolean(staff)} className={cx('block font-semibold', reversed && 'text-muted line-through')} />
@@ -58,7 +70,7 @@ export function OperationList({ items, staff, footer }: { items: Operation[]; st
   )
 }
 
-export function ReceiptButton({ op }: { op: Pick<Operation, 'id' | 'reference'> }) {
+export function ReceiptButton({ op, label }: { op: Pick<Operation, 'id' | 'reference'>; label?: string }) {
   const { t } = useTranslation()
   const [busy, setBusy] = useState(false)
   const run = async () => {
@@ -71,29 +83,31 @@ export function ReceiptButton({ op }: { op: Pick<Operation, 'id' | 'reference'> 
       setBusy(false)
     }
   }
-  return <Button variant="secondary" className="w-full" icon={Download} busy={busy} onClick={() => void run()}>{t('operation.receipt')}</Button>
+  return <Button variant="secondary" className="w-full" icon={Download} busy={busy} onClick={() => void run()}>{label ?? t('operation.receipt')}</Button>
 }
 
 export function OperationSheet({ op, onClose, footer }: { op: Operation; onClose: () => void; footer?: React.ReactNode }) {
   const { t } = useTranslation()
   const money = (v: Money) => formatMoney(v, op.currency)
-  const withLoan = op.type === 'REPAYMENT' || (op.type === 'REVERSAL' && op.loanId)
+  const past = op.origin !== 'CURRENT'
+  const withLoan = op.type === 'REPAYMENT' || op.type === 'INTEREST' || (op.type === 'REVERSAL' && op.loanId)
   return (
     <Sheet title={t(`operation.${op.type}`)} onClose={onClose}>
       <p className="money text-3xl font-bold tracking-tight">{money(op.amount)}</p>
       <p className="mt-2 text-[0.9375rem] text-muted">{t(`explain.${op.status === 'REVERSED' ? 'REVERSED' : op.type}`)}</p>
       <div className="mt-3">
-        {op.status === 'POSTED' ? <Badge tone="positive" icon={Check}>{t('operation.POSTED')}</Badge> : <Badge tone="neutral" icon={Undo2}>{t('operation.REVERSED')}</Badge>}
+        <span className="flex flex-wrap gap-1.5">{op.status === 'POSTED' ? <Badge tone="positive" icon={Check}>{t('operation.POSTED')}</Badge> : <Badge tone="neutral" icon={Undo2}>{t('operation.REVERSED')}</Badge>}<OriginBadge origin={op.origin} /></span>
       </div>
       <Rows className="mt-3" rows={[
         [t('operation.reference'), op.reference],
-        [t('operation.date'), formatDateTime(op.createdAt)],
+        [t('operation.date'), !op.effectiveAt ? t('fiche.unknownDate') : past ? formatDay(op.effectiveAt) : formatDateTime(op.effectiveAt)],
+        past && [t('operation.enteredOn'), formatDateTime(op.createdAt)],
         op.partner && [t('operation.partner'), `${op.partner.fullName}, ${op.partner.reference}`],
         op.type === 'CONTRIBUTION' && op.balanceAfter ? [t('operation.savingsAfter'), money(op.balanceAfter)] : null,
-        Boolean(withLoan) && [t('operation.principal'), money(op.principal)],
+        Boolean(withLoan) && op.type !== 'INTEREST' && [t('operation.principal'), money(op.principal)],
         Boolean(withLoan) && [t('operation.interest'), money(op.interest)],
-        Boolean(withLoan && op.groupInterest) && [t('operation.groupShare'), money(op.groupInterest!)],
-        Boolean(withLoan && op.companyInterest) && [t('operation.companyShare'), money(op.companyInterest!)],
+        Boolean(withLoan && op.groupInterest && !past) && [t('operation.groupShare'), money(op.groupInterest!)],
+        Boolean(withLoan && op.companyInterest && !past) && [t('operation.companyShare'), money(op.companyInterest!)],
         op.type === 'REPAYMENT' && op.balanceAfter ? [t('loan.principalLeft'), money(op.balanceAfter)] : null,
         [t('method.label'), t(`method.${op.method}`)],
         op.externalRef && [t('operation.externalRef'), op.externalRef],
@@ -108,25 +122,24 @@ export function OperationSheet({ op, onClose, footer }: { op: Operation; onClose
   )
 }
 
-const LOAN_TONE: Record<LoanStatus, { tone: 'positive' | 'notice' | 'danger' | 'neutral'; icon: LucideIcon }> = {
-  SUBMITTED: { tone: 'notice', icon: Clock }, APPROVED: { tone: 'positive', icon: Check }, ACTIVE: { tone: 'neutral', icon: HandCoins },
+const LOAN_TONE: Record<LoanStage, { tone: 'positive' | 'notice' | 'danger' | 'neutral'; icon: LucideIcon }> = {
+  PENDING: { tone: 'notice', icon: Clock }, AWAITING_PAYOUT: { tone: 'positive', icon: Check }, ACTIVE: { tone: 'neutral', icon: HandCoins }, PARTIAL: { tone: 'neutral', icon: CircleDot }, OVERDUE: { tone: 'danger', icon: Clock },
   REPAID: { tone: 'positive', icon: Check }, REJECTED: { tone: 'danger', icon: X }, CANCELLED: { tone: 'neutral', icon: X },
 }
-export function LoanBadge({ loan }: { loan: Pick<Loan, 'status' | 'overdue'> }) {
+export function LoanBadge({ loan }: { loan: Pick<Loan, 'stage'> }) {
   const { t } = useTranslation()
-  if (loan.overdue) return <Badge tone="danger" icon={Clock}>{t('loan.overdue')}</Badge>
-  return <Badge {...LOAN_TONE[loan.status]}>{t(`loan.${loan.status}`)}</Badge>
+  return <Badge {...LOAN_TONE[loan.stage]}>{t(`loan.stage.${loan.stage}`)}</Badge>
 }
 
 export function LoanRow({ loan, to }: { loan: Loan; to: string }) {
   const { t } = useTranslation()
   const active = loan.status === 'ACTIVE'
   return (
-    <Link to={to} className="block rounded-3xl border border-line bg-surface p-4 shadow-card transition hover:border-brand/40 active:scale-[0.99]">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate font-medium">{loan.partner?.fullName ?? loan.purpose ?? loan.reference}</p>
-          <p className="mt-0.5 truncate text-[0.8125rem] text-muted">{loan.reference} · {t('loan.months', { count: loan.termMonths })}</p>
+    <Link to={to} className="block min-w-0 rounded-3xl border border-line bg-surface p-4 shadow-card transition hover:border-brand/40 active:scale-[0.99]">
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+        <div className="min-w-0 grow basis-40">
+          <p className="truncate font-medium">{loan.partner?.fullName ?? loan.purpose ?? t('loan.title')}</p>
+          <p className="mt-0.5 truncate text-[0.8125rem] text-muted">{loan.reference}{loan.termMonths ? ` · ${t('loan.months', { count: loan.termMonths })}` : ''}</p>
         </div>
         <LoanBadge loan={loan} />
       </div>
@@ -134,6 +147,7 @@ export function LoanRow({ loan, to }: { loan: Loan; to: string }) {
         <div>
           <p className="text-[0.8125rem] text-muted">{active ? t('loan.left') : t('loan.borrowed')}</p>
           <Amount value={active ? loan.totalDue : loan.amount} currency={loan.currency} always={Boolean(loan.partner)} className="text-xl font-bold tracking-tight" />
+          {!active && loan.disbursedOn === null && loan.interestRule === 'UPFRONT' && <p className="text-[0.8125rem] text-muted">{t('loan.interestAtPayout')} : <Amount value={loan.interestTotal} currency={loan.currency} always={Boolean(loan.partner)} /></p>}
         </div>
         {active && loan.nextDueOn && (
           <p className={cx('text-right text-[0.8125rem]', loan.overdue ? 'font-medium text-danger' : 'text-muted')}>

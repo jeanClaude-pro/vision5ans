@@ -1,6 +1,6 @@
 import i18n from './i18n'
 import { ApiError } from './api'
-import { formatMoney } from './format'
+import { formatDay, formatMoney } from './format'
 import type { Currency } from './types'
 
 export function errorText(error: unknown): string {
@@ -10,5 +10,6 @@ export function errorText(error: unknown): string {
   for (const field of ['due', 'limit', 'available']) {
     if (currency && typeof details[field] === 'string') details[field] = formatMoney(details[field], currency)
   }
+  for (const field of ['cutover', 'first']) if (typeof details[field] === 'string') details[field] = formatDay(details[field])
   return i18n.exists(`error.${code}`) ? i18n.t(`error.${code}`, details) : i18n.t('error.unknown')
 }

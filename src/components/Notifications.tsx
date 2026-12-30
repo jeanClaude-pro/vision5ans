@@ -2,11 +2,11 @@ import { Bell } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
-import { queryClient, send, useApi } from '../lib/api'
+import { queryClient, send, useApi, useHistory } from '../lib/api'
 import { formatDateTime, formatDay, formatMoney } from '../lib/format'
 import type { Currency } from '../lib/types'
 import { useMe } from '../stores/session'
-import { Empty, Loaded, Sheet } from './ui'
+import { Empty, Loaded, More, Sheet } from './ui'
 import { cx } from '../lib/cx'
 import { personalBase } from '../lib/workspace'
 
@@ -17,7 +17,8 @@ export function Notifications() {
   const { user } = useMe()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
-  const query = useApi<{ unread: number; items: Item[] }>('/notifications')
+  const query = useApi<{ unread: number; items: Item[]; next: string | null }>('/notifications', { limit: 30 })
+  const older = useHistory<Item>(open && query.data?.next ? '/notifications' : null, { limit: 30 })
   const unread = query.data?.unread ?? 0
 
   const close = () => {
@@ -25,15 +26,17 @@ export function Notifications() {
     if (unread) void send('post', '/notifications/read').then(() => queryClient.invalidateQueries({ queryKey: [user.id, '/notifications'] })).catch(() => undefined)
   }
   // About the reader's own money: for staff this lives in their personal space (/me).
-  const mine = (n: Item) => !['LOAN_SUBMITTED', 'REQUEST_SUBMITTED', 'ACCOUNT_REQUESTED'].includes(n.type) && !n.params.staff
+  const mine = (n: Item) => !['LOAN_SUBMITTED', 'LOAN_READY', 'REQUEST_SUBMITTED', 'ACCOUNT_REQUESTED'].includes(n.type) && !n.params.staff
   const target = (n: Item) => {
     const base = mine(n) ? personalBase(user.role) : ''
     if (n.type === 'CHANGE_ALERT') return '/control'
-    if (n.params.challengeId) return n.params.staff ? (user.role === 'ADMIN' ? '/' : '/collect') : base || '/'
+    if (n.params.challengeId) return n.params.staff ? '/' : base || '/'
+    // A member sees the result in their record; staff open the record or the file itself.
+    if (n.type.startsWith('HISTORY_')) return n.params.member ? `${base}/fiche` : n.params.importId ? `/history/import/${n.params.importId}` : `/history/${n.params.recordId}`
     if (n.params.userId) return `/people/${n.params.userId}`
     if (n.params.loanId) return `${base}/loans/${n.params.loanId}`
     if (n.params.requestId) return '/requests'
-    return n.params.operationId ? `${base}/activity` : null
+    return n.params.operationId ? (user.role === 'ADMIN' ? '/me/fiche' : `${base}/activity`) : null
   }
   const text = (n: Item) => {
     const { amount, currency, dueOn } = n.params
@@ -54,9 +57,9 @@ export function Notifications() {
       {open && (
         <Sheet title={t('notifications.title')} onClose={close}>
           <Loaded query={query}>
-            {({ items }) => items.length === 0 ? <Empty icon={Bell} title={t('notifications.empty')} /> : (
+            {({ items }) => items.length === 0 ? <Empty icon={Bell} title={t('notifications.empty')} /> : (<>
               <ul className="-mx-2 space-y-1">
-                {items.map((n) => {
+                {(older.data ?? items).map((n) => {
                   const to = target(n)
                   return (
                     <li key={n.id}>
@@ -68,7 +71,8 @@ export function Notifications() {
                   )
                 })}
               </ul>
-            )}
+              <More query={older} />
+            </>)}
           </Loaded>
         </Sheet>
       )}

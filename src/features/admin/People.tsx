@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ChevronRight, Copy, HandCoins, UserPlus, UsersRound } from 'lucide-react'
+import { ChevronRight, Copy, FileText, History, UserPlus, UsersRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -156,7 +156,8 @@ export function PersonDetail() {
                   </Card>
                 )}
                 <div className="grid gap-3 sm:grid-cols-2">
-                  {!self && u.status !== 'PENDING' && u.status !== 'SUSPENDED' && <ButtonLink to={`/collect/${u.id}`} icon={HandCoins} className="sm:col-span-2">{t('people.receive')}</ButtonLink>}
+                  {u.status !== 'PENDING' && <ButtonLink to={self ? '/me/fiche' : `/fiche/${u.id}`} icon={FileText} className="sm:col-span-2">{t('fiche.open')}</ButtonLink>}
+                  {!self && u.status !== 'PENDING' && u.status !== 'SUSPENDED' && <ButtonLink to={`/history/new?member=${u.id}`} variant="secondary" icon={History} className="sm:col-span-2">{t('history.addFor')}</ButtonLink>}
                   <Button variant="secondary" onClick={() => setSheet('edit')}>{t('people.edit')}</Button>
                   {u.status !== 'PENDING' && u.status !== 'SUSPENDED' && <Button variant="secondary" busy={busy && !sheet} onClick={() => void run<AccessLink>('post', `/admin/users/${u.id}/link`).then((r) => r && setLink(r.result))}>{t('people.newLink')}</Button>}
                   {!self && u.status !== 'PENDING' && <Button variant="secondary" onClick={() => setSheet('role')}>{t('people.changeRole')}</Button>}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PERSONAL, PHONE } from '../src/layouts/nav'
+import { DESKTOP, MORE, PERSONAL, PHONE } from '../src/layouts/nav'
 import { personalBase } from '../src/lib/workspace'
 
 describe('personal space', () => {
@@ -8,8 +8,15 @@ describe('personal space', () => {
     expect(personalBase('ADMIN')).toBe('/me')
     expect(personalBase('SUPERADMIN')).toBe('/me')
   })
-  it('offers staff their own money and the way back to management', () => {
-    expect(PERSONAL.map((i) => i.to)).toEqual(['/me', '/me/savings', '/me/loans', '/me/activity', '/'])
+  it('offers a superadmin their own record and money, and the way back to management', () => {
+    expect(PERSONAL.map((i) => i.to)).toEqual(['/me', '/me/fiche', '/me/savings', '/me/loans', '/'])
+  })
+  it('gives everyone their record, and staff the past', () => {
+    expect(PHONE.PARTNER.map((i) => i.to)).toContain('/fiche')
+    expect(PHONE.ADMIN.map((i) => i.to)).toContain('/history')
+    expect(MORE.map((i) => i.to)).toContain('/history')
+    // An admin does not contribute or borrow: nothing in their menus leads there.
+    for (const list of [PHONE.ADMIN, DESKTOP.ADMIN]) expect(list.some((i) => i.to.startsWith('/me') || i.to === '/savings')).toBe(false)
   })
   it('gives admins the loan desk and keeps every phone bar at five items or fewer', () => {
     expect(PHONE.ADMIN.map((i) => i.to)).toContain('/loans')

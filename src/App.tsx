@@ -39,6 +39,12 @@ const PartnerActivity = page(() => import('./features/partner/Activity'), 'Partn
 const Collect = page(() => import('./features/staff/Collect'), 'Collect')
 const MyCollections = page(() => import('./features/staff/MyCollections'), 'MyCollections')
 const PartnerAccount = page(() => import('./features/staff/PartnerAccount'), 'PartnerAccount')
+const Fiche = page(() => import('./features/fiche/Fiche'), 'Fiche')
+const HistoryHome = page(() => import('./features/history/History'), 'HistoryHome')
+const HistoryRecord = page(() => import('./features/history/Record'), 'HistoryRecord')
+const HistoryForm = page(() => import('./features/history/Form'), 'HistoryForm')
+const HistoryImport = page(() => import('./features/history/Import'), 'HistoryImport')
+const HistoryBatch = page(() => import('./features/history/Import'), 'HistoryBatch')
 const Requests = page(() => import('./features/staff/Requests'), 'Requests')
 const Activate = page(() => import('./features/auth/Activate'), 'Activate')
 const Register = page(() => import('./features/auth/Register'), 'Register')
@@ -119,6 +125,7 @@ function Crash() {
 }
 
 const staff = (page: ReactElement) => For({ ADMIN: page, SUPERADMIN: page })
+const desk = (page: ReactElement) => For({ ADMIN: page })
 const boss = (page: ReactElement) => For({ SUPERADMIN: page })
 const router = createBrowserRouter([
   { path: '/verify/:token', element: <Verify />, errorElement: <Crash /> },
@@ -133,17 +140,25 @@ const router = createBrowserRouter([
       { path: '/loans', element: For({ PARTNER: <PartnerLoans />, ADMIN: <AdminLoans />, SUPERADMIN: <AdminLoans /> }) },
       { path: '/loans/new', element: For({ PARTNER: <LoanRequest /> }) },
       { path: '/loans/:id', element: For({ PARTNER: <PartnerLoan />, ADMIN: <AdminLoan />, SUPERADMIN: <AdminLoan /> }) },
-      // Mon espace: the personal space of admins and superadmins, the same pages a partner has.
-      { path: '/me', element: staff(<PartnerHome />) },
-      { path: '/me/savings', element: staff(<Savings />) },
-      { path: '/me/loans', element: staff(<PartnerLoans />) },
-      { path: '/me/loans/new', element: staff(<LoanRequest />) },
+      { path: '/fiche', element: For({ PARTNER: <Fiche /> }) },
+      { path: '/fiche/:id', element: staff(<Fiche />) },
+      // Mon espace: a superadmin is a member too, with the same pages as a partner.
+      { path: '/me', element: boss(<PartnerHome />) },
+      { path: '/me/savings', element: boss(<Savings />) },
+      { path: '/me/loans', element: boss(<PartnerLoans />) },
+      { path: '/me/loans/new', element: boss(<LoanRequest />) },
+      { path: '/me/activity', element: boss(<PartnerActivity />) },
+      // An admin who saved or borrowed before keeps their record, and finishes repaying.
+      { path: '/me/fiche', element: staff(<Fiche />) },
       { path: '/me/loans/:id', element: staff(<PartnerLoan />) },
-      { path: '/me/activity', element: staff(<PartnerActivity />) },
       { path: '/activity', element: For({ PARTNER: <PartnerActivity />, ADMIN: <MyCollections />, SUPERADMIN: <AdminOperations /> }) },
-      { path: '/collect', element: staff(<Collect />) },
-      { path: '/collect/:id', element: staff(<PartnerAccount />) },
-      { path: '/requests', element: staff(<Requests />) },
+      { path: '/collect/:id', element: desk(<PartnerAccount />) },
+      { path: '/requests', element: desk(<Requests />) },
+      { path: '/history', element: staff(<HistoryHome />) },
+      { path: '/history/new', element: staff(<HistoryForm />) },
+      { path: '/history/import', element: staff(<HistoryImport />) },
+      { path: '/history/import/:id', element: staff(<HistoryBatch />) },
+      { path: '/history/:id', element: staff(<HistoryRecord />) },
       { path: '/people', element: boss(<People />) },
       { path: '/people/:id', element: boss(<PersonDetail />) },
       { path: '/policy', element: boss(<Policy />) },

@@ -42,12 +42,14 @@ interface FlowProps {
 export function MoneyFlow({ title, amount, currency, rows, note, confirm, done, doneHint, url, body, onBack, onClose, onFinished = onClose, blocked, idemKey, children }: FlowProps) {
   const { t } = useTranslation()
   const online = useOnline()
-  const { state, submit, check } = useMoneyAction<Partial<Operation> | null>(url, body, idemKey)
+  const { state, submit, check } = useMoneyAction<(Partial<Operation> & { interestOperation?: Operation | null }) | null>(url, body, idemKey)
   const busy = state.step === 'sending' || state.step === 'checking'
 
   if (state.step === 'done') {
     const op = state.result
     const receipt = op?.id && op.recordedBy !== undefined && op.reference ? { id: op.id, reference: op.reference } : null
+    // A payout has two receipts: the money handed over, and the one-time interest received with it.
+    const interest = op?.interestOperation
     return (
       <Sheet title={title} onClose={onFinished}>
         <div className="py-4 text-center" role="status">
@@ -57,11 +59,13 @@ export function MoneyFlow({ title, amount, currency, rows, note, confirm, done, 
           <p className="mt-4 text-lg font-semibold">{done}</p>
           <p className="money mt-1 text-3xl font-bold tracking-tight">{formatMoney(op?.amount ?? amount, currency)}</p>
           {op?.reference && <p className="mt-2 text-sm text-muted">{op.reference}</p>}
-          {op?.type === 'REPAYMENT' && op.balanceAfter && <Rows className="mt-4 text-left" rows={[[t('operation.interest'), formatMoney(op.interest!, currency)], [t('operation.principal'), formatMoney(op.principal!, currency)], [t('loan.principalLeft'), formatMoney(op.balanceAfter, currency)]]} />}
+          {op?.type === 'REPAYMENT' && op.balanceAfter && <Rows className="mt-4 text-left" rows={[!isZero(op.interest!) && [t('operation.interest'), formatMoney(op.interest!, currency)], [t('operation.principal'), formatMoney(op.principal!, currency)], [t('loan.principalLeft'), formatMoney(op.balanceAfter, currency)]]} />}
+          {interest && <Rows className="mt-4 text-left" rows={[[t('payout.interestReceived'), formatMoney(interest.amount, currency)], [t('operation.reference'), interest.reference]]} />}
           {doneHint && <p className="mx-auto mt-3 max-w-xs text-sm text-muted">{doneHint}</p>}
         </div>
         <div className="mt-3 space-y-3">
-          {receipt && <ReceiptButton op={receipt} />}
+          {receipt && <ReceiptButton op={receipt} {...(interest ? { label: t('payout.receiptLoan') } : {})} />}
+          {interest && <ReceiptButton op={interest} label={t('payout.receiptInterest')} />}
           <Button className="w-full" onClick={onFinished}>{t('pay.finish')}</Button>
         </div>
       </Sheet>
@@ -104,9 +108,9 @@ export function MoneyFlow({ title, amount, currency, rows, note, confirm, done, 
 
 const METHODS: Method[] = ['CASH', 'MOBILE_MONEY', 'BANK']
 const schema = z
-  .object({ currency: z.enum(['USD', 'CDF']), amount: z.string(), method: z.enum(['CASH', 'MOBILE_MONEY', 'BANK']), externalRef: z.string().trim().max(60), loanId: z.string().optional() })
+  .object({ amount: z.string(), method: z.enum(['CASH', 'MOBILE_MONEY', 'BANK']), externalRef: z.string().trim().max(60), loanId: z.string().optional() })
   .superRefine((v, ctx) => {
-    if (!parseAmount(v.amount, v.currency)) ctx.addIssue({ code: 'custom', path: ['amount'], message: v.currency === 'CDF' ? 'pay.badAmountCdf' : 'pay.badAmount' })
+    if (!parseAmount(v.amount, 'USD')) ctx.addIssue({ code: 'custom', path: ['amount'], message: 'pay.badAmount' })
     if (v.method !== 'CASH' && v.externalRef.length < 3) ctx.addIssue({ code: 'custom', path: ['externalRef'], message: 'pay.badRef' })
   })
 type PaymentFields = z.infer<typeof schema>
@@ -135,11 +139,11 @@ export function PaymentSheet({ kind, title, loans = [], partner, onClose, altern
   const first = loans[0]
   const { register, control, handleSubmit, setValue, formState: { errors } } = useForm<PaymentFields>({
     resolver: zodResolver(schema),
-    defaultValues: { currency: first?.currency ?? 'USD', amount: '', method: 'CASH', externalRef: '', loanId: first?.id ?? '' },
+    defaultValues: { amount: '', method: 'CASH', externalRef: '', loanId: first?.id ?? '' },
   })
   const v = useWatch({ control }) as PaymentFields
   const loan = kind === 'REPAYMENT' ? loans.find((l) => l.id === v.loanId) : undefined
-  const currency = loan?.currency ?? v.currency
+  const currency: Currency = 'USD'
   const message = (key?: string) => (key ? t(key as 'pay.badAmount') : undefined)
 
   // How the server will split this repayment between interest and principal, before anything is sent.
@@ -176,7 +180,7 @@ export function PaymentSheet({ kind, title, loans = [], partner, onClose, altern
         rows={[
           partner ? [t('operation.partner'), `${partner.fullName}, ${partner.reference}`] : null,
           loan ? [t('loan.title'), loan.reference] : null,
-          split.data ? [t('operation.interest'), formatMoney(split.data.interest, currency)] : null,
+          split.data && !isZero(split.data.interest) ? [t('operation.interest'), formatMoney(split.data.interest, currency)] : null,
           split.data ? [t('operation.principal'), formatMoney(split.data.principal, currency)] : null,
           split.data ? [t('pay.leftAfter'), split.data.closesLoan ? t('pay.closes') : formatMoney(split.data.totalLeft, currency)] : null,
           [t('method.label'), t(`method.${review.method}`)],
@@ -208,13 +212,12 @@ export function PaymentSheet({ kind, title, loans = [], partner, onClose, altern
       <form className="space-y-5" noValidate onSubmit={(e) => void handleSubmit(setReview)(e)}>
         {!partner && !alternative?.only && <p className="text-sm text-muted">{t('request.hint')}</p>}
         {kind === 'REPAYMENT' && loans.length > 1 && (
-          <Select label={t('pay.loan')} {...register('loanId', { onChange: (e: { target: { value: string } }) => setValue('currency', loans.find((l) => l.id === e.target.value)!.currency) })}>
+          <Select label={t('pay.loan')} {...register('loanId')}>
             {loans.map((l) => <option key={l.id} value={l.id}>{l.reference} · {formatMoney(l.totalDue, l.currency)}</option>)}
           </Select>
         )}
-        {kind === 'CONTRIBUTION' && <Segmented label={t('common.currency')} value={v.currency} onChange={(c) => setValue('currency', c)} options={[{ value: 'USD', label: 'USD' }, { value: 'CDF', label: 'CDF' }]} />}
         <div>
-          <Input label={`${t('pay.amount')} (${currency})`} inputMode={currency === 'USD' ? 'decimal' : 'numeric'} autoComplete="off" placeholder="0" className="money h-16 text-3xl font-bold" error={message(errors.amount?.message)} {...register('amount')} />
+          <Input label={`${t('pay.amount')} (${currency})`} inputMode="decimal" autoComplete="off" placeholder="0" className="money h-16 text-3xl font-bold" error={message(errors.amount?.message)} {...register('amount')} />
           {loan && (
             <div className="mt-3 flex flex-wrap gap-2">
               {!isZero(loan.nextAmount) && loan.nextAmount !== loan.totalDue && chip(t('pay.payNext', { amount: formatMoney(loan.nextAmount, currency) }), loan.nextAmount)}

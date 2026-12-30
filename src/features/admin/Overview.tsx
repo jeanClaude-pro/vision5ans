@@ -1,4 +1,4 @@
-import { Check, ChevronRight, HandCoins, Inbox, SlidersHorizontal, UserPlus, type LucideIcon } from 'lucide-react'
+import { Check, ChevronRight, HandCoins, History, SlidersHorizontal, UserPlus, type LucideIcon } from 'lucide-react'
 import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -7,17 +7,17 @@ import { MoneyFlow } from '../../components/MoneyFlow'
 import { Button, Card, Empty, Input, Loaded, PageTitle, Rows, Section, SectionLink, Segmented, Sheet, Skeleton } from '../../components/ui'
 import { useApi } from '../../lib/api'
 import { formatDateTime, formatMoney, isZero, parseAmount } from '../../lib/format'
-import type { Currency, Loan, LoanStatus, Method, Money, Person } from '../../lib/types'
+import type { Currency, Loan, LoanStage, LoanStatus, Method, Money, Person } from '../../lib/types'
 
 const MonthChart = lazy(() => import('../../components/Charts'))
 
 type Figures = Record<
   'cash' | 'reserved' | 'available' | 'savings' | 'loansOutstanding' | 'interestOutstanding' | 'groupAssets' | 'interestCharged' | 'interestCollected' | 'groupInterestCollected'
-  | 'companyCollected' | 'companyOutstanding' | 'companyHeld' | 'totalContributed' | 'totalRepaid' | 'totalLent' | 'latePrincipal', Money>
+  | 'companyCollected' | 'companyOutstanding' | 'companyHeld' | 'groupEarnings' | 'historicalEarnings' | 'openingDifference' | 'principalRecovered' | 'totalContributed' | 'totalRepaid' | 'totalLent' | 'latePrincipal', Money>
 interface OverviewData {
   currencies: (Figures & { currency: Currency; cashByMethod: Record<Method, Money>; lateLoans: number; latePercent: number | null; loansByStatus: { status: LoanStatus; count: number; amount: Money }[] })[]
   partners: Record<'active' | 'pending' | 'invited' | 'suspended' | 'total', number>
-  loansToHandle: number; requestsToHandle: number; accountsToHandle: number; overdueLoans: Loan[]; policyReady: boolean
+  loansToDecide: number; loansToPayOut: number; requestsWaiting: number; historyWaiting: number; accountsToHandle: number; overdueLoans: Loan[]; policyReady: boolean
 }
 export type Point = { at: string; partners: number } & Record<'contributions' | 'repayments' | 'disbursements' | 'groupInterest' | 'companyInterest', Money>
 
@@ -28,13 +28,15 @@ export function Overview() {
   const query = useApi<OverviewData>('/admin/overview')
   return (
     <>
-      <PageTitle title={t('overview.title')} action={<div className="w-36"><Segmented showLabel={false} label={t('common.currency')} value={currency} onChange={setCurrency} options={[{ value: 'USD', label: 'USD' }, { value: 'CDF', label: 'CDF' }]} /></div>} />
+      {/* Francs only appear while old records in francs exist: an archive to read, nothing more. */}
+      <PageTitle title={t('overview.title')} action={(query.data?.currencies.length ?? 1) > 1 && <div className="w-36"><Segmented showLabel={false} label={t('common.currency')} value={currency} onChange={setCurrency} options={query.data!.currencies.map((c) => ({ value: c.currency, label: c.currency }))} /></div>} />
+      {currency !== 'USD' && <p className="-mt-3 mb-6 rounded-2xl bg-notice-tint px-4 py-3 text-sm text-notice">{t('fiche.archiveHint')}</p>}
       <div className="space-y-9">
         <Loaded query={query}>
           {(d) => {
             const c = d.currencies.find((x) => x.currency === currency)!
             const m = (v: Money) => <span className="money">{formatMoney(v, currency)}</span>
-            const todo = d.loansToHandle + d.requestsToHandle + d.accountsToHandle > 0 || !d.policyReady
+            const todo = d.loansToDecide + d.historyWaiting + d.accountsToHandle > 0 || !d.policyReady
             return (
               <div className="space-y-9">
                 <div className="grid gap-5 lg:grid-cols-[1.25fr_1fr]">
@@ -43,7 +45,7 @@ export function Overview() {
                     <p className="money mt-1 text-[2.5rem] leading-tight font-bold tracking-tight">{formatMoney(c.available, currency)}</p>
                     <p className="mt-1 text-sm text-white/80">{t('overview.availableHint')}</p>
                     <div className="mt-5 grid grid-cols-2 gap-4 border-t border-white/15 pt-4">
-                      <div><p className="text-sm text-white/80">{t('overview.assets')}</p><p className="mt-0.5 text-lg font-semibold">{m(c.groupAssets)}</p></div>
+                      <div><p className="text-sm text-white/80">{t('overview.savings')}</p><p className="mt-0.5 text-lg font-semibold">{m(c.savings)}</p></div>
                       <div><p className="text-sm text-white/80">{t('overview.loans')}</p><p className="mt-0.5 text-lg font-semibold">{m(c.loansOutstanding)}</p></div>
                     </div>
                   </div>
@@ -51,9 +53,10 @@ export function Overview() {
                     <p className="px-3 pt-3 pb-1 font-semibold">{t('overview.todo')}</p>
                     {!d.policyReady && <Todo to="/policy" icon={SlidersHorizontal} text={t('overview.policyMissing')} />}
                     {d.accountsToHandle > 0 && <Todo to="/people?status=PENDING" icon={UserPlus} text={t('overview.todoAccounts', { count: d.accountsToHandle })} />}
-                    {d.loansToHandle > 0 && <Todo to="/loans" icon={HandCoins} text={t('overview.todoLoans', { count: d.loansToHandle })} />}
-                    {d.requestsToHandle > 0 && <Todo to="/requests" icon={Inbox} text={t('collect.toConfirm', { count: d.requestsToHandle })} />}
+                    {d.loansToDecide > 0 && <Todo to="/loans" icon={HandCoins} text={t('overview.todoLoans', { count: d.loansToDecide })} />}
+                    {d.historyWaiting > 0 && <Todo to="/history" icon={History} text={t('overview.todoHistory', { count: d.historyWaiting })} />}
                     {!todo && <p className="flex items-center gap-2 px-3 py-4 text-muted"><Check className="size-5 text-positive" aria-hidden />{t('overview.nothingToDo')}</p>}
+                    {d.loansToPayOut + d.requestsWaiting > 0 && <p className="border-t border-line px-3 py-3 text-sm text-muted">{t('overview.atCounter')} : {[d.loansToPayOut > 0 && t('overview.counterLoans', { count: d.loansToPayOut }), d.requestsWaiting > 0 && t('collect.toConfirm', { count: d.requestsWaiting })].filter(Boolean).join(', ')}</p>}
                   </Card>
                 </div>
 
@@ -65,10 +68,18 @@ export function Overview() {
                       [t('overview.reserved'), m(c.reserved)], [t('overview.companyHeld'), m(c.companyHeld)], [t('overview.available'), <b key="a">{m(c.available)}</b>],
                     ]} /></Card>
                   </Section>
+                  <Section title={t('overview.balance')} hint={t('overview.balanceHint')}>
+                    <Card className="py-2"><Rows rows={[
+                      [t('overview.cash'), m(c.cash)], [t('overview.loans'), m(c.loansOutstanding)], !isZero(c.interestOutstanding) && [t('overview.interestDue'), m(c.interestOutstanding)],
+                      !isZero(c.openingDifference) && [t('overview.openingDifference'), m(c.openingDifference)],
+                      [t('overview.savings'), <b key="s">{m(c.savings)}</b>], [t('overview.groupEarnings'), m(c.groupEarnings)], [t('overview.companyToPay'), m(c.companyHeld)],
+                      !isZero(c.historicalEarnings) && [t('overview.historicalEarnings'), m(c.historicalEarnings)],
+                    ]} /></Card>
+                  </Section>
                   <Section title={t('overview.sinceStart')}>
                     <Card className="py-2"><Rows rows={[
-                      [t('overview.contributed'), m(c.totalContributed)], [t('overview.lent'), m(c.totalLent)], [t('overview.repaid'), m(c.totalRepaid)],
-                      [t('overview.interestCharged'), m(c.interestCharged)], [t('overview.interestCollected'), m(c.interestCollected)], [t('overview.interestDue'), m(c.interestOutstanding)],
+                      [t('overview.contributed'), m(c.totalContributed)], [t('overview.lent'), m(c.totalLent)], [t('overview.recovered'), m(c.principalRecovered)],
+                      [t('overview.interestCollected'), m(c.interestCollected)], [t('overview.interestDue'), m(c.interestOutstanding)],
                     ]} /></Card>
                   </Section>
                   <Section title={t('overview.company')} hint={t('overview.companyHint')}>
@@ -90,7 +101,7 @@ export function Overview() {
                   <Section title={t('overview.byStatus')} action={<SectionLink to="/loans">{t('common.seeAll')}</SectionLink>}>
                     {c.loansByStatus.length ? (
                       <ul className="divide-y divide-line rounded-3xl border border-line bg-surface px-5 py-2">
-                        {c.loansByStatus.map((l) => <li key={l.status} className="flex items-center justify-between gap-3 py-2.5"><LoanBadge loan={{ status: l.status, overdue: false }} /><span className="text-right"><span className="font-semibold">{l.count}</span> <span className="text-sm text-muted">· {m(l.amount)}</span></span></li>)}
+                        {c.loansByStatus.map((l) => <li key={l.status} className="flex items-center justify-between gap-3 py-2.5"><LoanBadge loan={{ stage: ({ SUBMITTED: 'PENDING', APPROVED: 'AWAITING_PAYOUT' } as Partial<Record<LoanStatus, LoanStage>>)[l.status] ?? (l.status as LoanStage) }} /><span className="text-right"><span className="font-semibold">{l.count}</span> <span className="text-sm text-muted">· {m(l.amount)}</span></span></li>)}
                       </ul>
                     ) : <Empty icon={HandCoins} title={t('loan.none')} />}
                   </Section>

@@ -2,7 +2,7 @@ import { ArrowDownRight, ArrowUpRight, FileSpreadsheet, FileText } from 'lucide-
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { Button, Card, Input, Loaded, PageTitle, Rows, Section, Segmented, Select } from '../../components/ui'
+import { Button, Card, Input, Loaded, PageTitle, Rows, Section, Select } from '../../components/ui'
 import { cx } from '../../lib/cx'
 import { download, useApi } from '../../lib/api'
 import { errorText } from '../../lib/errors'
@@ -10,7 +10,7 @@ import { formatDay, formatMoney, isZero, localDay } from '../../lib/format'
 import type { Currency, Method, Money } from '../../lib/types'
 import { TrendCharts, type Point } from './Overview'
 
-type Key = 'contributions' | 'repayments' | 'principalRepaid' | 'disbursements' | 'interestCharged' | 'groupInterest' | 'companyInterest' | 'companyPayouts' | 'reversals' | 'cashMovement'
+type Key = 'contributions' | 'repayments' | 'principalRepaid' | 'interestReceived' | 'disbursements' | 'interestCharged' | 'groupInterest' | 'companyInterest' | 'companyPayouts' | 'reversals' | 'cashMovement'
 type Totals = Record<Key, Money> & { contributionCount: number; repaymentCount: number; disbursementCount: number; reversalCount: number; received: { method: Method; amount: Money }[] }
 interface ReportData extends Totals {
   from: string; to: string; unit: 'day' | 'week' | 'month'; newPartners: number; series: Point[]
@@ -32,7 +32,7 @@ function daysOf(range: Exclude<Range, 'custom'>): [string, string] {
 
 export function Reports() {
   const { t } = useTranslation()
-  const [currency, setCurrency] = useState<Currency>('USD')
+  const currency: Currency = 'USD'
   const [range, setRange] = useState<Range>('month')
   const [[from, to], setDays] = useState(() => daysOf('month'))
   const [busy, setBusy] = useState<'pdf' | 'csv' | null>(null)
@@ -55,7 +55,7 @@ export function Reports() {
   }
   return (
     <>
-      <PageTitle title={t('nav.reports')} action={<div className="w-36"><Segmented showLabel={false} label={t('common.currency')} value={currency} onChange={setCurrency} options={[{ value: 'USD', label: 'USD' }, { value: 'CDF', label: 'CDF' }]} /></div>} />
+      <PageTitle title={t('nav.reports')} />
       <div className="mb-7 grid gap-3 sm:grid-cols-3">
         <Select label={t('report.period')} value={range} onChange={(e) => choose(e.target.value as Range)}>{RANGES.map((r) => <option key={r} value={r}>{t(`report.${r}`)}</option>)}</Select>
         {range === 'custom' && <><Input label={t('common.from')} type="date" max={to} value={from} onChange={(e) => setDays([e.target.value, to])} /><Input label={t('common.to')} type="date" min={from} max={localDay()} value={to} onChange={(e) => setDays([from, e.target.value])} /></>}
@@ -77,7 +77,7 @@ export function Reports() {
               <div className="grid gap-x-8 gap-y-9 lg:grid-cols-2">
                 <Section title={t('report.cash')} hint={t('report.cashHint')}>
                   <Card className="py-2"><Rows rows={[
-                    [t('overview.contributed'), m(r.contributions)], [t('overview.repaid'), m(r.repayments)], [t('overview.lent'), <>− {m(r.disbursements)}</>],
+                    [t('overview.contributed'), m(r.contributions)], [t('overview.repaid'), m(r.repayments)], [t('report.interestAtPayout'), m(r.interestReceived)], [t('overview.lent'), <>− {m(r.disbursements)}</>],
                     !isZero(r.companyPayouts) && [t('operation.COMPANY_PAYOUT'), <>− {m(r.companyPayouts)}</>],
                     [t('report.movement'), <b key="b">{m(r.cashMovement)}</b>],
                   ]} /></Card>

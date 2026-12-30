@@ -1,7 +1,11 @@
 export type Role = 'SUPERADMIN' | 'ADMIN' | 'PARTNER'
 export type Currency = 'USD' | 'CDF'
 export type Method = 'CASH' | 'MOBILE_MONEY' | 'BANK'
-export type OperationType = 'CONTRIBUTION' | 'REPAYMENT' | 'DISBURSEMENT' | 'COMPANY_PAYOUT' | 'REVERSAL'
+export type OperationType = 'CONTRIBUTION' | 'REPAYMENT' | 'DISBURSEMENT' | 'INTEREST' | 'OPENING_CASH' | 'COMPANY_PAYOUT' | 'REVERSAL'
+/** HISTORICAL and OPENING: from before the app, entered later. */
+export type Origin = 'CURRENT' | 'HISTORICAL' | 'OPENING'
+/** Where a loan stands, in one word, worked out by the server. */
+export type LoanStage = 'PENDING' | 'AWAITING_PAYOUT' | 'ACTIVE' | 'PARTIAL' | 'OVERDUE' | 'REPAID' | 'REJECTED' | 'CANCELLED'
 export type LoanStatus = 'SUBMITTED' | 'APPROVED' | 'ACTIVE' | 'REPAID' | 'REJECTED' | 'CANCELLED'
 
 /** Amounts are decimal text from the server. They are formatted for display, never computed here. */
@@ -16,25 +20,34 @@ export interface Operation {
   id: string; reference: string; type: OperationType; status: 'POSTED' | 'REVERSED'; currency: Currency
   amount: Money; principal: Money; interest: Money; groupInterest?: Money; companyInterest?: Money
   balanceAfter: Money | null
-  method: Method; externalRef: string | null; note: string | null; loanId: string | null; reversalOf: string | null
+  method: Method | 'UNKNOWN'; externalRef: string | null; note: string | null; loanId: string | null; reversalOf: string | null
+  /** When it happened (null when nobody knows); `createdAt` is when it was recorded. */
+  origin: Origin; effectiveAt: string | null; missing: string[]; recordId: string | null
   partner: Person | null; recordedBy: Person | null; createdAt: string
 }
+/** The answer to a payout: the money handed over, and the one-time interest received with it. */
+export interface Payout extends Operation { interestOperation: Operation | null }
 export type InstalmentStatus = 'PAID' | 'PARTIAL' | 'UPCOMING' | 'DUE' | 'OVERDUE'
 export interface Instalment { number: number; dueOn: string; principal: Money; interest: Money; payment: Money; paid?: Money; status?: InstalmentStatus; estimated?: boolean }
 export interface Loan {
-  id: string; reference: string; status: LoanStatus; currency: Currency; amount: Money; termMonths: number
-  purpose: string | null; reason: string | null; rateBps: number | null; disbursedOn: string | null
+  id: string; reference: string; status: LoanStatus; stage: LoanStage; currency: Currency; amount: Money; termMonths: number | null
+  purpose: string | null; reason: string | null; rateBps: number | null; interestRule: InterestRule | null; disbursedOn: string | null; dueOn: string | null; daysLeft: number | null
+  /** The whole interest and its two shares (null for loans older than the app, when nobody recorded them). */
+  interestTotal: Money; groupInterest: Money | null; companyInterest: Money | null; interestPaidOn: string | null
+  paidTotal: Money; paidPercent: number; origin: Origin; originalRef: string | null; missing: string[]
+  approvedAt: string | null; approvedBy: Person | null; disbursedBy: Person | null
   principalOutstanding: Money; interestOutstanding: Money; totalDue: Money; principalPaid: Money; interestPaid: Money
   nextDueOn: string | null; nextAmount: Money; overdue: boolean; overdueAmount: Money
   closedAt: string | null; partner: Person | null; createdAt: string
   /** Present on the detail of a loan that was paid out. */
-  interestRule?: LoanPolicy['interestRule']; lastDueOn?: string; expectedTotal?: Money; futureInterest?: Money; estimatedRemaining?: Money; paidTotal?: Money; paidPercent?: number
+  lastDueOn?: string; expectedTotal?: Money; futureInterest?: Money; estimatedRemaining?: Money
   schedule?: Instalment[]
   charges?: { from: string; to: string; dueOn: string; base: Money; total: Money; paid: Money; group?: Money; company?: Money }[]
 }
 export interface Quote {
-  id: string; expiresAt: string; currency: Currency; amount: Money; termMonths: number; rateBps: number; groupBps: number; companyBps: number; interestRule: LoanPolicy['interestRule']
-  interest: Money; groupInterest: Money; companyInterest: Money; total: Money; firstDueOn: string; lastDueOn: string; schedule: Instalment[]
+  id: string; expiresAt: string; currency: Currency; amount: Money; termMonths: number; rateBps: number; groupBps: number; companyBps: number
+  /** `interest` is paid once, when `received` is handed over. Then only `toRepay` is owed, by `dueOn`. */
+  interest: Money; groupInterest: Money; companyInterest: Money; received: Money; toRepay: Money; total: Money; dueOn: string
   refusal: { code: string; details: Record<string, unknown> } | null
 }
 export interface RepaymentQuote { currency: Currency; amount: Money; interest: Money; principal: Money; principalLeft: Money; totalLeft: Money; closesLoan: boolean }
@@ -46,8 +59,10 @@ export interface Contributions {
 export type Frequency = 'WEEKLY' | 'MONTHLY' | 'VOLUNTARY'
 export interface Period { start: string; end: string; amount: Money; status: 'PAID' | 'CURRENT' | 'PARTIAL' | 'MISSED' | 'NONE' }
 export interface TimelineItem { id: string; kind: string; at: string; currency: Currency | null; values: Record<string, Money>; text: Record<string, string>; operationId: string | null; loanId: string | null }
+/** UPFRONT is the rule of every new loan. The others only describe loans accepted before it. */
+export type InterestRule = 'UPFRONT' | 'FULL_MONTH' | 'DAILY' | 'HISTORICAL'
 export interface LoanPolicy {
-  version: number; rateBps: number; groupBps: number; companyBps: number; interestRule: 'FULL_MONTH' | 'DAILY'
+  version: number; rateBps: number; groupBps: number; companyBps: number; interestRule: InterestRule
   maxTermMonths: number; maxActiveLoans: number; savingsMultiple: number | null
 }
 export interface PaymentRequest {
@@ -63,7 +78,7 @@ export interface UserRow {
   status: 'INVITED' | 'PENDING' | 'ACTIVE' | 'SUSPENDED'; totpEnabled: boolean; lastLoginAt: string | null; createdAt: string
 }
 export interface PartnerRow {
-  id: string; fullName: string; reference: string; phone: string | null; status: UserRow['status']; overdue: boolean
+  id: string; fullName: string; reference: string; phone: string | null; status: UserRow['status']; role: Role; overdue: boolean
   debts: { currency: Currency; amount: Money }[]
 }
 export interface AccessLink { url: string; expiresAt: string }
@@ -74,10 +89,56 @@ export interface Challenge {
   status: 'PENDING' | 'APPROVED' | 'EXECUTING' | 'DONE' | 'REFUSED' | 'CANCELLED' | 'FAILED' | 'EXPIRED'
   startedBy: 'STAFF' | 'HOLDER'; currency: Currency; amount: Money; method: Method; externalRef: string | null
   loan: { id: string; reference: string | null } | null; partner: Person; staff: Person
+  /** For a payout: the one-time interest the borrower hands over at the same moment. */
+  interest: { amount: Money; method: Method; externalRef: string | null } | null
   expiresAt: string; approvedAt: string | null; operationId: string | null; failure: string | null
   /** Only in the answer that creates it, for the QR code on staff's screen. */
   token?: string
 }
 
 /** The loan rule in words, with an example computed by the server. */
-export interface LoanRuleInfo { rateBps: number; interestRule: 'FULL_MONTH' | 'DAILY'; example: { currency: Currency; amount: Money; interest: Money; total: Money } }
+export interface LoanRuleInfo { rateBps: number; interestRule: 'UPFRONT'; example: { currency: Currency; amount: Money; interest: Money; group: Money; company: Money; toRepay: Money } }
+
+// ───────────── The financial record of a member
+
+export interface Fiche {
+  member: { id: string; fullName: string; reference: string; role: Role; status: UserRow['status']; registeredOn: string; memberSince: string | null; phone: string | null; token: string | null }
+  currency: 'USD'
+  contributed: Money; contributedBefore: Money; contributionCount: number; savings: Money
+  loanCount: number; activeLoans: number; repaidLoans: number; overdueLoans: number; pendingLoans: number; awaitingLoans: number
+  borrowed: Money; repaid: Money; interestPaid: Money; outstanding: Money; interestDue: Money; totalDue: Money
+  nextDeadline: { on: string; amount: Money; loanId: string; reference: string; daysLeft: number | null; overdue: boolean } | null
+  firstContributionOn: string | null; lastContribution: { on: string; amount: Money; reference: string } | null; lastRepayment: { on: string; amount: Money; reference: string } | null
+  pendingContributions: { count: number; total: Money }; pendingRepayments: { count: number; total: Money }
+  standing: 'UP_TO_DATE' | 'BORROWING' | 'OVERDUE'; reconciled: boolean; archive: { currency: Currency; savings: Money; debt: Money }[]
+}
+export interface FicheContributions extends Page<Operation> { pending: PaymentRequest[]; confirmed: Money; reversed: Money }
+export type FicheLoan = Loan & { movements: Operation[] }
+export interface StatementRow {
+  id: string; on: string | null; recordedOn: string; reference: string; type: OperationType; of: OperationType | null; status: Operation['status']; origin: Origin; note: string | null
+  loan: { id: string; reference: string } | null; amount: Money; savingsChange: Money; capitalChange: Money; savings: Money; outstanding: Money
+}
+export interface Balances { savings: Money; outstanding: Money }
+export interface Statement extends Page<StatementRow> { opening: Balances; closing: Balances }
+
+// ───────────── Before the app
+
+export type RecordKind = 'CONTRIBUTION' | 'LOAN' | 'REPAYMENT' | 'OPENING_SAVINGS' | 'OPENING_CASH'
+export type RecordStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED' | 'REVERSED'
+export interface Impact { savingsBefore: Money | null; savingsAfter: Money | null; loanOutstanding: Money | null; interestOutstanding: Money | null; cashChange: Money; loanStatus: 'ACTIVE' | 'REPAID' | null }
+export interface PastRecord {
+  id: string; kind: RecordKind; status: RecordStatus; member: Person | null; occurredOn: string; period: string | null; amount: Money; currency: 'USD'; method: Method | 'UNKNOWN'
+  originalRef: string | null; evidence: string | null; note: string | null; reason: string; missing: string[]; interest: Money
+  loan: { dueOn: string | null; rateBps: number | null; interest: Money; interestPaid: Money; interestPaidOn: string | null; companyInterestDue: Money; repaidUndated: Money; repayments: { on: string; amount: Money; originalRef: string | null }[] } | null
+  loanRef: { id: string; reference: string | null } | null; importId: string | null; row: number | null; failure: string | null
+  preparedBy: Person | null; decidedBy: Person | null; decidedAt: string | null; decision: string | null; createdAt: string
+  can: { decide: boolean; cancel: boolean; reverse: boolean }
+  impact?: Impact | null; problem?: { code: string; details: Record<string, unknown> } | null
+}
+export interface HistoryStatus { cutoverOn: string | null; waiting: number; expectedCash: Money; countedCash: Money; difference: Money; earnings: Money }
+export type ImportKind = 'CONTRIBUTION' | 'LOAN' | 'REPAYMENT'
+export interface PastImport {
+  id: string; kind: ImportKind; fileName: string; rows: number; total: Money; currency: 'USD'; preparedBy: Person | null; createdAt: string
+  counts: Record<'pending' | 'approved' | 'rejected' | 'cancelled' | 'reversed' | 'failed', number>; can: { decide: boolean; cancel: boolean }
+}
+export interface ImportPreview { rows: number; valid: number; total: Money; errors: { row: number; column: string | null; code: string; details?: Record<string, unknown> }[]; errorCount: number; already: boolean }

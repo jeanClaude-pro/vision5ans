@@ -7,7 +7,6 @@ import { LoanBody } from '../../components/Loan'
 import { PaymentSheet } from '../../components/MoneyFlow'
 import { Button, ButtonLink, Empty, ErrorNote, Loaded, PageTitle, Sheet } from '../../components/ui'
 import { useApi } from '../../lib/api'
-import { formatRate } from '../../lib/format'
 import type { Loan, LoanPolicy, LoanRuleInfo } from '../../lib/types'
 import { LoanRule } from './LoanRule'
 import { useAction } from '../../lib/useAction'
@@ -26,7 +25,7 @@ export function PartnerLoans() {
           <div className="space-y-5">
             {rule && <LoanRule rule={rule} />}
             {!approverAvailable && items.some((l) => l.status === 'SUBMITTED' || l.status === 'APPROVED') && <p role="status" className="rounded-2xl bg-notice-tint px-4 py-3 text-sm font-medium text-notice">{t('loan.noApprover')}</p>}
-            <p className="text-[0.9375rem] text-muted">{policy ? t('loan.limit', { count: policy.maxTermMonths, rate: formatRate(policy.rateBps) }) : t('loan.locked')}</p>
+            <p className="text-[0.9375rem] text-muted">{policy ? t('loan.limit', { count: policy.maxTermMonths }) : t('loan.locked')}</p>
             {items.length > 0 && policy && ask}
             {items.length === 0
               ? <Empty icon={HandCoins} title={t('loan.empty')} hint={t('loan.emptyHint')} action={policy && ask} />

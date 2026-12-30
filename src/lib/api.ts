@@ -124,14 +124,14 @@ export function useApi<T>(url: string | null, params?: Record<string, unknown>) 
 }
 
 /** A history read page by page, from the last line seen. */
-export function useHistory<T>(url: string, params: Record<string, unknown> = {}) {
+export function useHistory<T>(url: string | null, params: Record<string, unknown> = {}) {
   const userId = useSession((s) => s.me?.user.id)
   const query = useInfiniteQuery({
     queryKey: [userId, url, { ...params, history: true }],
-    queryFn: ({ signal, pageParam }) => get<Slice<T>>(url, { params: { ...params, ...(pageParam ? { cursor: pageParam } : {}) }, signal }),
+    queryFn: ({ signal, pageParam }) => get<Slice<T>>(url!, { params: { ...params, ...(pageParam ? { cursor: pageParam } : {}) }, signal }),
     initialPageParam: '',
     getNextPageParam: (page) => page.next,
-    enabled: Boolean(userId),
+    enabled: Boolean(userId && url),
   })
   return { ...query, data: query.data?.pages.flatMap((p) => p.items) }
 }

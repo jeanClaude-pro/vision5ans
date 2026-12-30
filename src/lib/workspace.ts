@@ -3,8 +3,9 @@ import { useSession } from '../stores/session'
 import type { Role } from './types'
 
 /**
- * Every account holder has a personal space. A partner's is the whole app; staff keep theirs under /me,
- * next to their management space, so the same pages serve both without a second account.
+ * A partner's personal space is the whole app. A superadmin, who is a member too, has theirs under /me, next
+ * to the management space, so the same pages serve both without a second account. An admin does not save or
+ * borrow: under /me they only find the record of what they did before.
  */
 export const personalBase = (role: Role | undefined) => (role === 'PARTNER' ? '' : '/me')
 

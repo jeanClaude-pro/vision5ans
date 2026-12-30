@@ -7,7 +7,7 @@ import type { Operation, OperationType } from '../lib/types'
 import { OperationList } from './financial'
 import { Button, Empty, Input, Loaded, More, Select } from './ui'
 
-const EMPTY = { type: '', method: '', currency: '', from: '', to: '', reference: '' }
+const EMPTY = { type: '', method: '', from: '', to: '', reference: '' }
 
 /** A filtered history. The server decides which operations the reader may see. */
 export function Operations({ url, types, staff, withReference, footer }: { url: string; types: OperationType[]; staff?: boolean; withReference?: boolean; footer?: (op: Operation, close: () => void) => ReactNode }) {
@@ -32,7 +32,6 @@ export function Operations({ url, types, staff, withReference, footer }: { url: 
           <Select label={t('method.label')} value={filter.method} onChange={set('method')}>
             <option value="">{t('common.all')}</option>{(['CASH', 'MOBILE_MONEY', 'BANK'] as const).map((m) => <option key={m} value={m}>{t(`method.${m}`)}</option>)}
           </Select>
-          <Select label={t('common.currency')} value={filter.currency} onChange={set('currency')}><option value="">{t('common.all')}</option><option>USD</option><option>CDF</option></Select>
           <Input label={t('common.from')} type="date" max={filter.to || localDay()} value={filter.from} onChange={set('from')} />
           <Input label={t('common.to')} type="date" min={filter.from} max={localDay()} value={filter.to} onChange={set('to')} />
           {count > 0 && <Button variant="quiet" className="self-end" onClick={() => setFilter(EMPTY)}>{t('common.clear')}</Button>}

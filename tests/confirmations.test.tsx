@@ -11,7 +11,7 @@ import type { Challenge, Me } from '../src/lib/types'
 
 const me: Me = { user: { id: 'staff', role: 'ADMIN', reference: 'VS-1', fullName: 'Admin', phone: null, email: null, language: 'fr', totpEnabled: false }, csrfToken: 'x', organisation: 'Vision' }
 const challenge = (over: Partial<Challenge> = {}): Challenge => ({
-  id: 'a'.repeat(24), code: 'AAAAAA', kind: 'CONTRIBUTION', status: 'PENDING', startedBy: 'STAFF', currency: 'USD', amount: '25.50', method: 'CASH', externalRef: null, loan: null,
+  id: 'a'.repeat(24), code: 'AAAAAA', kind: 'CONTRIBUTION', status: 'PENDING', startedBy: 'STAFF', currency: 'USD', amount: '25.50', method: 'CASH', externalRef: null, loan: null, interest: null,
   partner: { id: 'p', fullName: 'Aline', reference: 'VP-1' }, staff: { id: 'staff', fullName: 'Admin', reference: 'VS-1' },
   expiresAt: new Date(Date.now() + 60_000).toISOString(), approvedAt: null, operationId: null, failure: null, ...over,
 })

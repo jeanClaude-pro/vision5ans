@@ -3,9 +3,8 @@ import { CircleAlert, Lock } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
-import { Schedule } from '../../components/Loan'
 import { MoneyFlow } from '../../components/MoneyFlow'
-import { Button, Card, Empty, ErrorNote, Explain, Input, Loaded, PageTitle, Rows, Segmented, Skeleton } from '../../components/ui'
+import { Button, Card, Empty, ErrorNote, Explain, Input, Loaded, PageTitle, Rows, Skeleton } from '../../components/ui'
 import { ApiError, send, useApi } from '../../lib/api'
 import { errorText } from '../../lib/errors'
 import { formatDay, formatMoney, formatRate, parseAmount } from '../../lib/format'
@@ -31,7 +30,7 @@ function Form({ policy }: { policy: LoanPolicy }) {
   const { t } = useTranslation()
   const { user } = useMe()
   const navigate = useNavigate()
-  const [currency, setCurrency] = useState<Currency>('USD')
+  const currency: Currency = 'USD'
   const [text, setText] = useState('')
   const [term, setTerm] = useState(Math.min(3, policy.maxTermMonths))
   const [purpose, setPurpose] = useState('')
@@ -62,8 +61,7 @@ function Form({ policy }: { policy: LoanPolicy }) {
   return (
     <form className="space-y-7" onSubmit={(e) => { e.preventDefault(); setReview(quote!) }}>
       <div className="space-y-6">
-        <Segmented label={t('common.currency')} value={currency} onChange={setCurrency} options={[{ value: 'USD', label: 'USD' }, { value: 'CDF', label: 'CDF' }]} />
-        <Input label={`${t('pay.amount')} (${currency})`} inputMode={currency === 'USD' ? 'decimal' : 'numeric'} autoComplete="off" placeholder="0" className="money h-16 text-3xl font-bold" value={text} onChange={(e) => setText(e.target.value)} error={text && !amount ? t(currency === 'USD' ? 'pay.badAmount' : 'pay.badAmountCdf') : undefined} />
+        <Input label={`${t('pay.amount')} (${currency})`} inputMode="decimal" autoComplete="off" placeholder="0" className="money h-16 text-3xl font-bold" value={text} onChange={(e) => setText(e.target.value)} error={text && !amount ? t('pay.badAmount') : undefined} />
         <div>
           <label htmlFor="term" className="flex items-baseline justify-between text-sm font-medium"><span>{t('loan.term')}</span><span className="text-lg font-bold">{t('loan.months', { count: term })}</span></label>
           <input id="term" type="range" min={1} max={policy.maxTermMonths} value={term} onChange={(e) => setTerm(Number(e.target.value))} className="mt-2 h-11 w-full accent-brand" />
@@ -76,22 +74,27 @@ function Form({ policy }: { policy: LoanPolicy }) {
       {quote && (
         <div className={`space-y-8 transition-opacity ${current ? '' : 'opacity-50'}`} aria-busy={!current}>
           <Card>
-            <p className="text-sm text-muted">{t('loan.total')}</p>
-            <p className="money mt-1 text-4xl font-bold tracking-tight">{money(quote.total)}</p>
-            <p className="mt-2 text-[0.9375rem]">{t('quote.sentence', { amount: money(quote.amount), interest: money(quote.interest), count: quote.termMonths })}</p>
-            <Rows className="mt-3" rows={[
-              [t('loan.borrowed'), money(quote.amount)],
-              [t('loan.rate'), formatRate(quote.rateBps)],
-              [t('loan.estimate'), money(quote.interest)],
+            <p className="text-sm text-muted">{t('quote.receive')}</p>
+            <p className="money mt-1 text-4xl font-bold tracking-tight">{money(quote.received)}</p>
+            <ol className="mt-5 space-y-4">
+              {([['quote.stepPay', quote.interest, 'quote.stepPayHint'], ['quote.stepRepay', quote.toRepay, 'quote.stepRepayHint']] as const).map(([title, value, hint], i) => (
+                <li key={title} className="flex gap-3">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-tint text-sm font-bold text-brand">{i + 1}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-baseline justify-between gap-x-3 font-semibold"><span>{t(title)}</span><span className="money">{money(value)}</span></p>
+                    <p className="mt-0.5 text-sm text-muted">{t(hint, { date: formatDay(quote.dueOn), rate: formatRate(quote.rateBps) })}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <Rows className="mt-4 border-t border-line" rows={[
               [t('quote.group', { rate: formatRate(quote.groupBps) }), money(quote.groupInterest)],
               [t('quote.company', { rate: formatRate(quote.companyBps) }), money(quote.companyInterest)],
               [t('quote.fees'), t('quote.none')],
-              [t('quote.first'), formatDay(quote.firstDueOn)],
-              [t('quote.last'), formatDay(quote.lastDueOn)],
+              [t('loan.deadline'), formatDay(quote.dueOn)],
             ]} />
-            <p className="mt-2 text-[0.8125rem] text-muted">{t('quote.estimate')} {t(`policy.ruleHint${quote.interestRule}`)}</p>
+            <p className="mt-2 text-[0.8125rem] text-muted">{t('quote.estimate')}</p>
           </Card>
-          <Schedule items={quote.schedule} currency={quote.currency} title={t('loan.schedule')} />
           <Explain topics={['interest', 'early', 'late', 'limit']} />
 
           {quote.refusal ? (
@@ -99,7 +102,7 @@ function Form({ policy }: { policy: LoanPolicy }) {
           ) : (
             <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-line bg-surface p-4">
               <input type="checkbox" className="mt-0.5 size-6 shrink-0 accent-brand" checked={accepted === quote.id} onChange={(e) => setAccepted(e.target.checked ? quote.id : '')} />
-              <span className="text-[0.9375rem]">{t('quote.accept', { total: money(quote.total), date: formatDay(quote.lastDueOn) })}</span>
+              <span className="text-[0.9375rem]">{t('quote.accept', { interest: money(quote.interest), total: money(quote.toRepay), date: formatDay(quote.dueOn) })}</span>
             </label>
           )}
         </div>
@@ -108,7 +111,7 @@ function Form({ policy }: { policy: LoanPolicy }) {
       {review && (
         <MoneyFlow
           title={t('loan.ask')} amount={review.amount} currency={review.currency}
-          rows={[[t('loan.term'), t('loan.months', { count: review.termMonths })], [t('loan.estimate'), money(review.interest)], [t('loan.total'), money(review.total)], [t('quote.last'), formatDay(review.lastDueOn)], purpose.trim() ? [t('loan.purposeShort'), purpose.trim()] : null]}
+          rows={[[t('loan.term'), t('loan.months', { count: review.termMonths })], [t('payout.interestToPay'), money(review.interest)], [t('loan.total'), money(review.toRepay)], [t('loan.deadline'), formatDay(review.dueOn)], purpose.trim() ? [t('loan.purposeShort'), purpose.trim()] : null]}
           confirm={t('loan.send')} done={t('loan.sent')} doneHint={t('loan.sentHint')} url="/partner/loans"
           body={{ quoteId: review.id, accepted: true, ...(purpose.trim() ? { purpose: purpose.trim() } : {}) }}
           onClose={() => { setReview(null); void query.refetch() }} onFinished={() => void navigate(personal('/loans'))}

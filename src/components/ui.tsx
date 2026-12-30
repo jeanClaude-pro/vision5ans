@@ -137,7 +137,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, s
 
 // ───────────── States
 
-type Tone = 'positive' | 'notice' | 'danger' | 'neutral'
+export type Tone = 'positive' | 'notice' | 'danger' | 'neutral'
 export const Badge = ({ tone, icon: Icon, children }: { tone: Tone; icon?: LucideIcon; children: ReactNode }) => (
   <span className={cx(
     'inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap',
@@ -239,7 +239,7 @@ export const Rows = ({ rows, className }: { rows: ([string, ReactNode] | null | 
   </dl>
 )
 
-const TOPICS = ['savings', 'where', 'pending', 'limit', 'interest', 'early', 'late', 'failed'] as const
+const TOPICS = ['savings', 'where', 'pending', 'limit', 'interest', 'monthly', 'early', 'late', 'failed'] as const
 /** Plain answers to the questions people ask about their money. Closed until touched. */
 export function Explain({ topics = TOPICS }: { topics?: readonly (typeof TOPICS)[number][] }) {
   const { t } = useTranslation()
