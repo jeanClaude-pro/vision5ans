@@ -30,6 +30,8 @@ export function Notifications() {
   const target = (n: Item) => {
     const base = mine(n) ? personalBase(user.role) : ''
     if (n.type === 'CHANGE_ALERT') return '/control'
+    if (n.type === 'ANNOUNCEMENT') return '/announcements'
+    if (n.type === 'CASH_GAP') return '/cash'
     if (n.type === 'DATE_STAFF') return `/dates/${n.params.dateId}`
     if (n.type === 'DATE_REMINDER') return user.role === 'ADMIN' ? '/me/fiche' : base || '/'
     if (n.params.challengeId) return n.params.staff ? '/' : base || '/'
@@ -53,6 +55,14 @@ export function Notifications() {
           p.receive && t(p.ask ? 'agenda.say.ask' : 'agenda.say.receive', { amount: money(p.receive) }), p.receive && !p.ask && p.interest && t('agenda.say.interest', { amount: money(p.interest) }),
         ]),
       ].filter(Boolean).join(' ')
+    }
+    if (n.type === 'ANNOUNCEMENT') {
+      const { kind, title, day } = n.params as { kind: 'RECEIVERS' | 'RECEIVED' | 'GENERAL'; title: string | null; day: string | null }
+      return t('news.told', { title: title ?? (day && kind !== 'GENERAL' ? t(`news.title${kind}`, { date: formatDay(day) }) : '') })
+    }
+    const days = (n.params as unknown as { days?: string[] }).days
+    if (days?.length && (n.type === 'LOAN_DATES' || n.type === 'LOAN_APPROVED')) {
+      return t(`notifications.${n.type === 'LOAN_DATES' ? 'LOAN_DATES' : 'LOAN_APPROVED_DATES'}`, { amount: formatMoney(amount!, 'USD'), days: days.map(formatDay).join(', ') })
     }
     return t(`notifications.${n.type}` as 'notifications.title', {
       ...n.params,

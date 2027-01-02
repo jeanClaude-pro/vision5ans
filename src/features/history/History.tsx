@@ -1,4 +1,4 @@
-import { CalendarCheck, ChevronRight, FileSpreadsheet, History as HistoryIcon, Plus, UsersRound } from 'lucide-react'
+import { CalendarCheck, ChevronRight, FileSpreadsheet, HandCoins, History as HistoryIcon, Plus, UsersRound } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -42,7 +42,7 @@ export function HistoryHome() {
               ) : (
                 <Section title={t('history.howToAdd')}>
                   <ul className="space-y-3">
-                    {([['/history/months', 'months', UsersRound], ['/history/new', 'one', Plus], ['/history/import', 'file', FileSpreadsheet]] as const).map(([to, key, Icon]) => (
+                    {([['/history/debts', 'debts', HandCoins], ['/history/months', 'months', UsersRound], ['/history/new', 'one', Plus], ['/history/import', 'file', FileSpreadsheet]] as const).map(([to, key, Icon]) => (
                       <li key={to}><Link to={to} className="flex items-center gap-4 rounded-3xl border border-line bg-surface p-4 shadow-card transition hover:border-brand/40">
                         <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-tint text-brand"><Icon className="size-5" aria-hidden /></span>
                         <span className="min-w-0 flex-1"><span className="block font-semibold">{t(`history.way.${key}`)}</span><span className="block text-sm text-muted">{t(`history.way.${key}Hint`)}</span></span>

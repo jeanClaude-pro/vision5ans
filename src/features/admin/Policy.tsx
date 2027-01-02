@@ -1,10 +1,13 @@
+import { CalendarDays } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, ErrorNote, Input, Loaded, PageTitle, Section, Segmented } from '../../components/ui'
+import { Link } from 'react-router-dom'
+import { Button, ButtonLink, Card, ErrorNote, Input, Loaded, PageTitle, Section, Segmented } from '../../components/ui'
 import { useApi } from '../../lib/api'
-import { formatDateTime, formatRate, parseAmount } from '../../lib/format'
+import { formatDateTime, formatDay, formatRate, parseAmount } from '../../lib/format'
 import type { Frequency, LoanPolicy, Money, Person } from '../../lib/types'
 import { useAction } from '../../lib/useAction'
+import { NEEDED, useCalendarDates } from '../agenda/calendarDates'
 
 type Version = LoanPolicy & { confirmedBy: Person | null; createdAt: string }
 interface SettingsData { contributionFrequency: Frequency; contributionReminders: boolean; monthlyContribution: { USD: Money | null } }
@@ -38,8 +41,28 @@ export function Policy() {
           )}
         </Loaded>
       </div>
+      <CalendarRule />
       <Loaded query={settings}>{(s) => <MonthlyForm key={JSON.stringify(s)} current={s} />}</Loaded>
     </div>
+  )
+}
+
+/** The dates everything works towards are part of the rules: contributions, the three parts of each loan, and loans handed over. */
+function CalendarRule() {
+  const { t } = useTranslation()
+  const query = useCalendarDates()
+  return (
+    <Section title={t('policy.dates')} hint={t('policy.datesHint')}>
+      <Card>
+        <Loaded query={query}>
+          {({ items }) => items.length === 0 ? <p className="text-[0.9375rem] text-muted">{t('agenda.none')}</p> : (
+            <ol className="flex flex-wrap gap-2">{items.slice(0, 12).map((d) => <li key={d.id}><Link to={`/dates/${d.id}`} className="flex min-h-11 items-center rounded-2xl bg-tint px-4 text-sm font-semibold text-brand hover:brightness-95">{formatDay(d.day)}</Link></li>)}</ol>
+          )}
+        </Loaded>
+        {query.data && query.data.items.length < NEEDED && <p className="mt-3 rounded-2xl bg-notice-tint px-4 py-3 text-sm font-medium text-notice">{t('policy.datesTooFew')}</p>}
+        <ButtonLink to="/dates" variant="secondary" icon={CalendarDays} className="mt-4 w-full">{t('policy.datesSet')}</ButtonLink>
+      </Card>
+    </Section>
   )
 }
 

@@ -8,7 +8,9 @@ export const useSession = create<{
   status: 'starting' | 'unavailable' | 'signed-in' | 'signed-out'
   /** The session ended by itself: the sign-in page says so. */
   expired: boolean
-}>(() => ({ me: null, status: 'starting', expired: false }))
+  /** It ended because nobody used the app for ten minutes. */
+  idle: boolean
+}>(() => ({ me: null, status: 'starting', expired: false, idle: false }))
 
 /** The signed-in user. Only call it below the route guard. */
 export const useMe = () => useSession((s) => s.me!)

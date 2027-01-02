@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowUpRight, Banknote, Building2, Check, ChevronRight, CircleDot, Clock, Download, HandCoins, History, Percent, Undo2, X, type LucideIcon } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, Banknote, Building2, Check, ChevronRight, CircleDot, Clock, Download, HandCoins, History, Percent, Scale, Undo2, X, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -18,7 +18,7 @@ export function Amount({ value, currency, always, className }: { value: Money; c
 }
 
 const ICONS: Record<OperationType, LucideIcon> = {
-  CONTRIBUTION: ArrowDownLeft, REPAYMENT: HandCoins, DISBURSEMENT: ArrowUpRight, INTEREST: Percent, OPENING_CASH: Banknote, COMPANY_PAYOUT: Building2, REVERSAL: Undo2,
+  CONTRIBUTION: ArrowDownLeft, REPAYMENT: HandCoins, DISBURSEMENT: ArrowUpRight, INTEREST: Percent, OPENING_CASH: Banknote, COMPANY_PAYOUT: Building2, CASH_SURPLUS: Scale, CASH_SHORTAGE: Scale, REVERSAL: Undo2,
 }
 
 /** Shown on what comes from before the app. Nothing on today's operations. */

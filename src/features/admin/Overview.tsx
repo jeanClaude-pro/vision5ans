@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { LoanBadge, LoanRow } from '../../components/financial'
 import { MoneyFlow } from '../../components/MoneyFlow'
 import { Button, Card, Empty, Input, Loaded, PageTitle, Rows, Section, SectionLink, Segmented, Sheet, Skeleton } from '../../components/ui'
+import { CashCard } from '../cash/CashCard'
 import { StaffNextDate } from '../agenda/shared'
 import { useApi } from '../../lib/api'
 import { formatDateTime, formatMoney, isZero, parseAmount } from '../../lib/format'
@@ -14,7 +15,7 @@ const MonthChart = lazy(() => import('../../components/Charts'))
 
 type Figures = Record<
   'cash' | 'reserved' | 'available' | 'savings' | 'loansOutstanding' | 'interestOutstanding' | 'groupAssets' | 'interestCharged' | 'interestCollected' | 'groupInterestCollected'
-  | 'companyCollected' | 'companyOutstanding' | 'companyHeld' | 'groupEarnings' | 'historicalEarnings' | 'openingDifference' | 'principalRecovered' | 'totalContributed' | 'totalRepaid' | 'totalLent' | 'latePrincipal', Money>
+  | 'companyCollected' | 'companyOutstanding' | 'companyHeld' | 'groupEarnings' | 'historicalEarnings' | 'openingDifference' | 'cashDifference' | 'principalRecovered' | 'totalContributed' | 'totalRepaid' | 'totalLent' | 'latePrincipal', Money>
 interface OverviewData {
   currencies: (Figures & { currency: Currency; cashByMethod: Record<Method, Money>; lateLoans: number; latePercent: number | null; loansByStatus: { status: LoanStatus; count: number; amount: Money }[] })[]
   partners: Record<'active' | 'pending' | 'invited' | 'suspended' | 'total', number>
@@ -40,7 +41,7 @@ export function Overview() {
       {/* Francs only appear while old records in francs exist: an archive to read, nothing more. */}
       <PageTitle title={t('overview.title')} action={(query.data?.currencies.length ?? 1) > 1 && <div className="w-36"><Segmented showLabel={false} label={t('common.currency')} value={currency} onChange={setCurrency} options={query.data!.currencies.map((c) => ({ value: c.currency, label: c.currency }))} /></div>} />
       {currency !== 'USD' && <p className="-mt-3 mb-6 rounded-2xl bg-notice-tint px-4 py-3 text-sm text-notice">{t('fiche.archiveHint')}</p>}
-      <NextDate />
+      <div className="grid items-start gap-x-5 lg:grid-cols-2"><NextDate /><CashCard className="mb-7" /></div>
       <div className="space-y-9">
         <Loaded query={query}>
           {(d) => {
@@ -83,6 +84,7 @@ export function Overview() {
                       [t('overview.cash'), m(c.cash)], [t('overview.loans'), m(c.loansOutstanding)], !isZero(c.interestOutstanding) && [t('overview.interestDue'), m(c.interestOutstanding)],
                       !isZero(c.openingDifference) && [t('overview.openingDifference'), m(c.openingDifference)],
                       [t('overview.savings'), <b key="s">{m(c.savings)}</b>], [t('overview.groupEarnings'), m(c.groupEarnings)], [t('overview.companyToPay'), m(c.companyHeld)],
+                      !isZero(c.cashDifference) && [t('cash.corrections'), m(c.cashDifference)],
                       !isZero(c.historicalEarnings) && [t('overview.historicalEarnings'), m(c.historicalEarnings)],
                     ]} /></Card>
                   </Section>

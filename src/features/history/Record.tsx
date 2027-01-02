@@ -55,7 +55,7 @@ export function HistoryRecord() {
                   <p className="money mt-3 text-4xl font-bold tracking-tight">{money(r.amount)}</p>
                   <Rows className="mt-3" rows={[
                     r.member && [t('operation.partner'), <>{r.member.fullName}<span className="block text-[0.8125rem] font-normal text-muted">{r.member.reference}</span></>],
-                    [t('history.occurredOn'), formatDay(r.occurredOn)],
+                    [t('history.occurredOn'), r.missing.includes('DATE') ? t('fiche.unknown') : formatDay(r.occurredOn)],
                     r.period !== null && [t('history.period'), formatMonthYear(`${r.period}-15`)],
                     [t('method.label'), t(`method.${r.method}`)],
                     r.loanRef?.reference ? [t('loan.title'), r.loanRef.reference] : null,
@@ -70,7 +70,7 @@ export function HistoryRecord() {
                   <Card>
                     <h2 className="font-semibold">{t('history.loanTerms')}</h2>
                     <Rows className="mt-1" rows={[
-                      [t('loan.deadline'), r.loan.dueOn ? formatDay(r.loan.dueOn) : t('fiche.unknown')],
+                      r.loan.dates.length ? [t('parts.dates'), <span key="d">{r.loan.dates.map((d) => <span key={d} className="block">{formatDay(d)}</span>)}</span>] : [t('loan.deadline'), r.loan.dueOn ? formatDay(r.loan.dueOn) : t('fiche.unknown')],
                       [t('loan.rate'), r.loan.rateBps !== null ? formatRate(r.loan.rateBps) : t('fiche.unknown')],
                       [t('loan.interestTotal'), r.missing.includes('INTEREST') ? t('fiche.unknown') : money(r.loan.interest)],
                       [t('history.interestPaid'), <>{money(r.loan.interestPaid)}{r.loan.interestPaidOn && <span className="block text-[0.8125rem] font-normal text-muted">{formatDay(r.loan.interestPaidOn)}</span>}</>],

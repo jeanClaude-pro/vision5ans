@@ -7,7 +7,7 @@ import { MoneyFlow } from '../../components/MoneyFlow'
 import { Button, Card, Empty, ErrorNote, Explain, Input, Loaded, PageTitle, Rows, Skeleton } from '../../components/ui'
 import { ApiError, send, useApi } from '../../lib/api'
 import { errorText } from '../../lib/errors'
-import { formatDay, formatMoney, formatRate, parseAmount } from '../../lib/format'
+import { formatMoney, formatRate, parseAmount } from '../../lib/format'
 import type { Currency, LoanPolicy, LoanRuleInfo, Quote } from '../../lib/types'
 import { LoanRule } from './LoanRule'
 import { useMe } from '../../stores/session'
@@ -84,7 +84,8 @@ function Form({ policy }: { policy: LoanPolicy }) {
                   <span className="grid size-8 shrink-0 place-items-center rounded-full bg-tint text-sm font-bold text-brand">{i + 1}</span>
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-baseline justify-between gap-x-3 font-semibold"><span>{t(title)}</span><span className="money">{money(value)}</span></p>
-                    <p className="mt-0.5 text-sm text-muted">{t(hint, { date: formatDay(quote.dueOn), rate: formatRate(quote.rateBps) })}</p>
+                    <p className="mt-0.5 text-sm text-muted">{t(hint, { rate: formatRate(quote.rateBps) })}</p>
+                    {i === 1 && <p className="money mt-2 flex flex-wrap gap-2 text-sm font-semibold">{quote.parts.map((p, n) => <span key={n} className="rounded-xl bg-sunken px-3 py-1.5">{money(p)}</span>)}</p>}
                   </div>
                 </li>
               ))}
@@ -93,7 +94,7 @@ function Form({ policy }: { policy: LoanPolicy }) {
               [t('quote.group', { rate: formatRate(quote.groupBps) }), money(quote.groupInterest)],
               [t('quote.company', { rate: formatRate(quote.companyBps) }), money(quote.companyInterest)],
               [t('quote.fees'), t('quote.none')],
-              [t('loan.deadline'), formatDay(quote.dueOn)],
+              [t('loan.term'), t('loan.months', { count: quote.termMonths })],
             ]} />
             <p className="mt-2 text-[0.8125rem] text-muted">{t('quote.estimate')}</p>
           </Card>
@@ -104,7 +105,7 @@ function Form({ policy }: { policy: LoanPolicy }) {
           ) : (
             <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-line bg-surface p-4">
               <input type="checkbox" className="mt-0.5 size-6 shrink-0 accent-brand" checked={accepted === quote.id} onChange={(e) => setAccepted(e.target.checked ? quote.id : '')} />
-              <span className="text-[0.9375rem]">{t('quote.accept', { interest: money(quote.interest), total: money(quote.toRepay), date: formatDay(quote.dueOn) })}</span>
+              <span className="text-[0.9375rem]">{t('quote.accept', { interest: money(quote.interest), total: money(quote.toRepay) })}</span>
             </label>
           )}
         </div>
@@ -113,7 +114,7 @@ function Form({ policy }: { policy: LoanPolicy }) {
       {review && (
         <MoneyFlow
           title={t('loan.ask')} amount={review.amount} currency={review.currency}
-          rows={[[t('loan.term'), t('loan.months', { count: review.termMonths })], [t('payout.interestToPay'), money(review.interest)], [t('loan.total'), money(review.toRepay)], [t('loan.deadline'), formatDay(review.dueOn)], purpose.trim() ? [t('loan.purposeShort'), purpose.trim()] : null]}
+          rows={[[t('loan.term'), t('loan.months', { count: review.termMonths })], [t('payout.interestToPay'), money(review.interest)], [t('loan.total'), money(review.toRepay)], [t('parts.heading'), review.parts.map((p) => money(p)).join(' + ')], purpose.trim() ? [t('loan.purposeShort'), purpose.trim()] : null]}
           confirm={t('loan.send')} done={t('loan.sent')} doneHint={t('loan.sentHint')} url="/partner/loans"
           body={{ quoteId: review.id, accepted: true, ...(purpose.trim() ? { purpose: purpose.trim() } : {}) }}
           onClose={() => { setReview(null); void query.refetch() }} onFinished={() => void navigate(personal('/loans'))}

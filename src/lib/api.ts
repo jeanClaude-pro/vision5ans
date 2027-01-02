@@ -1,6 +1,7 @@
 import { QueryClient, useInfiniteQuery, useQuery, type Query } from '@tanstack/react-query'
 import axios, { AxiosError, type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios'
 import { useSession } from '../stores/session'
+import { presence } from './activity'
 import type { Me, Slice } from './types'
 
 export class ApiError extends Error {
@@ -25,6 +26,8 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1'
 const http = axios.create({ baseURL: API_BASE_URL, timeout: 20_000, withCredentials: true })
 
 http.interceptors.request.use((config) => {
+  // Only requests made while a person is there keep the session open.
+  for (const [name, value] of Object.entries(presence())) config.headers.set(name, value)
   const token = useSession.getState().me?.csrfToken
   if (token && config.method !== 'get') config.headers.set('x-csrf-token', token)
   return config
@@ -58,7 +61,7 @@ const oneTab = <T,>(work: () => Promise<T>): Promise<T> => (navigator.locks ? na
 let refreshing: Promise<boolean> | null = null
 /** Renews the session. Whoever asks while it is running gets the same answer. */
 export function refreshSession() {
-  refreshing ??= oneTab(() => axios.post<Me>(`${API_BASE_URL}/auth/refresh`, undefined, { withCredentials: true, timeout: 25_000 }))
+  refreshing ??= oneTab(() => axios.post<Me>(`${API_BASE_URL}/auth/refresh`, undefined, { withCredentials: true, timeout: 25_000, headers: presence() }))
     .then(({ data }) => {
       // A misplaced page instead of an answer (wrong proxy) must not pass for a session.
       if (!data?.user?.id) throw new Error('Unexpected answer')
@@ -73,7 +76,8 @@ export function refreshSession() {
       // Any other refusal (403 ORIGIN after a wrong server setting, 404 from a missing proxy) will not
       // change by asking again: the sign-in page opens and shows the reason, and the session hint stays.
       const status = error instanceof AxiosError ? error.response?.status : undefined
-      if (status === 401) closeSession(false, true)
+      const idle = error instanceof AxiosError && Boolean((error.response?.data as { error?: { details?: { idle?: boolean } } } | undefined)?.error?.details?.idle)
+      if (status === 401) closeSession(false, true, idle)
       else if (!useSession.getState().me) useSession.setState({ status: status && status < 500 && status !== 408 && status !== 429 ? 'signed-out' : 'unavailable' })
       return false
     })
@@ -155,7 +159,7 @@ export async function download(url: string, name: string, params?: Record<string
 // ───────────── Opening and closing a session
 
 const channel = 'BroadcastChannel' in window ? new BroadcastChannel('vision') : null
-channel?.addEventListener('message', () => closeSession(false))
+channel?.addEventListener('message', (e: MessageEvent) => closeSession(false, false, e.data === 'idle'))
 
 function clearPrivateData() {
   void queryClient.cancelQueries()
@@ -164,14 +168,22 @@ function clearPrivateData() {
 export function openSession(me: Me) {
   clearPrivateData()
   setHint(true)
-  useSession.setState({ me, status: 'signed-in', expired: false })
+  useSession.setState({ me, status: 'signed-in', expired: false, idle: false })
 }
 /** Removes everything private from memory, here and in the other tabs. */
-export function closeSession(broadcast = true, expired = false) {
+export function closeSession(broadcast = true, expired = false, idle = false) {
   clearPrivateData()
   setHint(false)
-  useSession.setState({ me: null, status: 'signed-out', expired })
-  if (broadcast) channel?.postMessage('signed-out')
+  useSession.setState({ me: null, status: 'signed-out', expired, idle })
+  if (broadcast) channel?.postMessage(idle ? 'idle' : 'signed-out')
+}
+/** Ten minutes without anyone: what is on screen goes at once, here and in the other tabs, then the server is told. */
+export function closeIdle() {
+  const token = useSession.getState().me?.csrfToken
+  if (!token) return
+  closeSession(true, false, true)
+  // The server ends it by itself too, if this never arrives.
+  void axios.post(`${API_BASE_URL}/auth/logout`, undefined, { withCredentials: true, timeout: 20_000, headers: { 'x-csrf-token': token } }).catch(() => undefined)
 }
 export async function logout() {
   try {

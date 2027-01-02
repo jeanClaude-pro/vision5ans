@@ -1,9 +1,10 @@
-import { CircleAlert, CircleCheck, HandCoins } from 'lucide-react'
+import { CalendarDays, CircleAlert, CircleCheck, HandCoins } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { LoanRow } from '../../components/financial'
 import { LoanBody } from '../../components/Loan'
+import { ApproveDates, ChangeDates } from '../agenda/LoanDates'
 import { StaffChallenge } from '../../components/Confirmations'
 import { MoneyFlow, ReasonSheet } from '../../components/MoneyFlow'
 import { Button, Card, Empty, ErrorNote, Input, Loaded, More, PageTitle, Rows, Section, SectionLink, Segmented, Select, Sheet } from '../../components/ui'
@@ -58,10 +59,13 @@ export function AdminLoan() {
   const { id } = useParams()
   const { base, decides } = useDesk()
   const query = useApi<Detail>(`${base}/${id}`)
-  const [sheet, setSheet] = useState<'approve' | 'reject' | 'cancel' | 'payout' | null>(null)
+  const [sheet, setSheet] = useState<'approve' | 'reject' | 'cancel' | 'payout' | 'dates' | null>(null)
+  /** The three dates, chosen before the loan is accepted. */
+  const [dates, setDates] = useState<{ id: string; day: string }[] | null>(null)
   const { run, busy, error, clear } = useAction()
   const close = () => {
     setSheet(null)
+    setDates(null)
     clear()
   }
   return (
@@ -83,6 +87,9 @@ export function AdminLoan() {
                   {loan.status === 'SUBMITTED' && <Button className="flex-1" disabled={!loan.eligibility?.ok} onClick={() => setSheet('approve')}>{t('review.approve')}</Button>}
                 </div>
               )}
+              {decides && !loan.own && (loan.status === 'APPROVED' || loan.status === 'ACTIVE') && ['UPFRONT', 'HISTORICAL'].includes(loan.interestRule ?? '') && (
+                <Button variant={loan.parts ? 'secondary' : 'primary'} icon={CalendarDays} className="mb-5 w-full" onClick={() => setSheet('dates')}>{t(loan.parts ? 'parts.change' : 'parts.set')}</Button>
+              )}
               {decides && loan.status === 'SUBMITTED' && <Assessment loan={loan} />}
               {!decides && loan.status === 'APPROVED' && !loan.own && (
                 <Card className="mb-5">
@@ -93,10 +100,12 @@ export function AdminLoan() {
               )}
               <LoanBody loan={loan} />
 
-              {sheet === 'approve' && (
+              {sheet === 'dates' && <ChangeDates loan={loan} onClose={close} />}
+              {sheet === 'approve' && !dates && <ApproveDates loan={loan} onNext={setDates} onClose={close} />}
+              {sheet === 'approve' && dates && (
                 <MoneyFlow title={t('review.approve')} amount={loan.amount} currency={loan.currency}
-                  rows={[who, [t('loan.term'), t('loan.months', { count: loan.termMonths ?? 0 })], [t('loan.interestTotal'), `${money(loan.interestTotal)} (${formatRate(loan.rateBps ?? 0)})`], [t('loan.total'), money(loan.amount)]]}
-                  note={t('review.approveNote')} confirm={t('review.approve')} done={t('review.approved')} url={`${base}/${loan.id}/approve`} body={{}} onClose={close} />
+                  rows={[who, [t('loan.term'), t('loan.months', { count: loan.termMonths ?? 0 })], [t('loan.interestTotal'), `${money(loan.interestTotal)} (${formatRate(loan.rateBps ?? 0)})`], [t('loan.total'), money(loan.amount)], [t('parts.dates'), <span key="d">{dates.map((d) => <span key={d.id} className="block">{formatDay(d.day)}</span>)}</span>]]}
+                  onBack={() => setDates(null)} note={t('review.approveNote')} confirm={t('review.approve')} done={t('review.approved')} url={`${base}/${loan.id}/approve`} body={{ dates: dates.map((d) => d.id) }} onClose={close} />
               )}
               {sheet === 'payout' && <PayoutSheet loan={loan} who={who} url={`${base}/${loan.id}/disburse`} onClose={close} />}
               {(sheet === 'reject' || sheet === 'cancel') && (

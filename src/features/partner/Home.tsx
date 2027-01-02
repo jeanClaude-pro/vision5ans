@@ -15,6 +15,7 @@ import type { Contributions, Currency, Loan, Money } from '../../lib/types'
 import { useMe } from '../../stores/session'
 import { useUi } from '../../stores/ui'
 import { usePersonalPath } from '../../lib/workspace'
+import { LatestNews } from '../announcements/LatestNews'
 import { MyNextDate } from '../agenda/MyNextDate'
 import { PeriodGoal } from './ContributionPeriods'
 import { Timeline } from './Timeline'
@@ -94,6 +95,7 @@ export function PartnerHome() {
             <Quick icon={ScanLine} label={t('confirm.scan')} onClick={() => setSheet('SCAN')} />
           </div>
 
+          <LatestNews />
           {dashboard.data && dashboard.data.pendingRequests > 0 && (
             <Link to={personal('/savings')} className="flex min-h-12 items-center gap-3 rounded-2xl bg-notice-tint px-4 py-3 text-sm font-medium text-notice">
               <Clock className="size-5 shrink-0" aria-hidden />{t('home.pending', { count: dashboard.data.pendingRequests })}

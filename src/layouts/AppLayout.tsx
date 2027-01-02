@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Briefcase, LogOut, Wallet, WifiOff } from 'lucide-react'
+import { ArrowLeftRight, Briefcase, LogOut, Megaphone, Wallet, WifiOff } from 'lucide-react'
 import * as m from 'motion/react-m'
 import { Suspense, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -76,18 +76,19 @@ export function AppLayout() {
 
       <div className="app-topbar sticky top-0 z-20 border-b border-line/50 bg-ground/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
         <OfflineBar />
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:h-[4.5rem] sm:px-6 lg:justify-end lg:px-8 xl:px-10">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:h-[4.5rem] sm:px-6 lg:justify-end lg:px-8 xl:px-10">
           <Link to="/" className="flex min-w-0 items-center gap-2.5 lg:hidden">
             <Mark className="size-9 shrink-0 shadow-sm" />
-            <span className="truncate font-extrabold tracking-tight">{organisation}</span>
+            <span className={cx('truncate font-extrabold tracking-tight', staff ? 'max-sm:sr-only' : 'max-[400px]:text-sm')}>{organisation}</span>
           </Link>
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
             {staff && (
               <Link to={switchTo.to} className="flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-brand hover:bg-sunken lg:hidden">
                 <ArrowLeftRight className="size-4" aria-hidden /><span className="max-[360px]:sr-only">{switchTo.label}</span>
               </Link>
             )}
             <CompactLanguageSwitch />
+            <Link to="/announcements" aria-label={t('nav.announcements')} title={t('nav.announcements')} className="grid size-11 place-items-center rounded-full hover:bg-sunken lg:hidden"><Megaphone className="size-5" aria-hidden /></Link>
             <Notifications />
             <Link to="/profile" aria-label={t('nav.profile')} className="grid size-11 place-items-center rounded-full">
               <span className="grid size-9 place-items-center rounded-full bg-emerald-deep text-xs font-bold text-white">{initials(user.fullName)}</span>
@@ -137,7 +138,7 @@ export function WorkspaceBanner({ personal }: { personal: boolean }) {
   return (
     <div role="status" aria-live="polite" className={cx('mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border px-4 py-3 text-sm', personal ? 'border-brand/25 bg-tint text-brand' : 'border-notice/30 bg-notice-tint text-notice')}>
       <Icon className="size-5 shrink-0" aria-hidden />
-      <p className="min-w-0 flex-1 font-semibold">{t(personal ? 'workspace.personal' : 'workspace.manage')}</p>
+      <p className="min-w-0 flex-1 basis-52 font-semibold">{t(personal ? 'workspace.personal' : 'workspace.manage')}</p>
       <Link to={personal ? '/' : '/me'} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl px-2 font-semibold underline underline-offset-4 hover:bg-white/40">
         <ArrowLeftRight className="size-4" aria-hidden />{t(personal ? 'workspace.toManage' : 'workspace.toPersonal')}
       </Link>

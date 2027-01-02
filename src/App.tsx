@@ -8,6 +8,7 @@ import { createBrowserRouter, Link, Navigate, Outlet, RouterProvider } from 'rea
 import { toast, Toaster } from 'sonner'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { Mark } from './components/Brand'
+import { IdleGuard } from './components/IdleGuard'
 import { StepUp } from './components/StepUp'
 import { Button, PageTitle } from './components/ui'
 import { AppLayout } from './layouts/AppLayout'
@@ -44,6 +45,9 @@ const HistoryHome = page(() => import('./features/history/History'), 'HistoryHom
 const HistoryRecord = page(() => import('./features/history/Record'), 'HistoryRecord')
 const HistoryForm = page(() => import('./features/history/Form'), 'HistoryForm')
 const HistoryMonths = page(() => import('./features/history/Months'), 'HistoryMonths')
+const HistoryDebts = page(() => import('./features/history/Debts'), 'HistoryDebts')
+const Cash = page(() => import('./features/cash/Cash'), 'Cash')
+const Announcements = page(() => import('./features/announcements/Announcements'), 'Announcements')
 const Agenda = page(() => import('./features/agenda/Agenda'), 'Agenda')
 const DatePage = page(() => import('./features/agenda/DatePage'), 'DatePage')
 const HistoryImport = page(() => import('./features/history/Import'), 'HistoryImport')
@@ -160,6 +164,9 @@ const router = createBrowserRouter([
       { path: '/history', element: staff(<HistoryHome />) },
       { path: '/history/new', element: staff(<HistoryForm />) },
       { path: '/history/months', element: staff(<HistoryMonths />) },
+      { path: '/history/debts', element: staff(<HistoryDebts />) },
+      { path: '/cash', element: staff(<Cash />) },
+      { path: '/announcements', element: <Announcements /> },
       { path: '/dates', element: staff(<Agenda />) },
       { path: '/dates/:id', element: staff(<DatePage />) },
       { path: '/history/import', element: staff(<HistoryImport />) },
@@ -200,6 +207,7 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <LazyMotion strict features={() => import('./lib/motion').then((m) => m.default)}><MotionConfig reducedMotion="user">
         <Suspense fallback={<Splash />}><RouterProvider router={router} /></Suspense>
+        {signedIn && <IdleGuard />}
         {signedIn && <StepUp />}
         <Updates />
         <Toaster theme={theme} position="top-center" richColors />

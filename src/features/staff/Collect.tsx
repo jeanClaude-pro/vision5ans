@@ -6,6 +6,8 @@ import { LoanRow } from '../../components/financial'
 import { StaffConfirmations } from '../../components/Confirmations'
 import { Scanner } from '../../components/Scanner'
 import { Badge, Button, Card, Empty, Input, Loaded, PageTitle, Pager, Section, Segmented, Skeleton } from '../../components/ui'
+import { LatestNews } from '../announcements/LatestNews'
+import { CashCard } from '../cash/CashCard'
 import { StaffNextDate } from '../agenda/shared'
 import { useApi } from '../../lib/api'
 import { cx } from '../../lib/cx'
@@ -65,7 +67,7 @@ export function Collect() {
   return (
     <>
       <PageTitle title={t('collect.title')} />
-      {next.data?.next && <StaffNextDate next={next.data.next} className="mb-5" />}
+      <div className="mb-5 grid items-start gap-5 lg:grid-cols-2">{next.data?.next && <StaffNextDate next={next.data.next} />}<CashCard /></div>
       <Loaded query={desk} skeleton={<Skeleton className="mb-7 h-40" />}>{(d) => <DeskTiles counts={d.counts} />}</Loaded>
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
         <div className="space-y-3 lg:order-2">
@@ -83,6 +85,7 @@ export function Collect() {
               <Link to="/activity" className="mt-3 inline-block py-1 text-sm font-semibold text-brand hover:underline">{t('collect.myHistory')}</Link>
             </Card>
           )}
+          <LatestNews className="pt-3" />
           {followed.map(([key, items]) => items && items.length > 0 && (
             <Section key={key} title={t(`desk.${key}`)} className="pt-3"><div className="space-y-3">{items.map((l) => <LoanRow key={l.id} loan={l} to={`/loans/${l.id}`} />)}</div></Section>
           ))}

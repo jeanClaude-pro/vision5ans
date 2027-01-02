@@ -17,7 +17,7 @@ export function AdminOperations() {
   return (
     <>
       <PageTitle title={t('nav.activity')} />
-      <Operations staff withReference url="/admin/operations" types={['CONTRIBUTION', 'REPAYMENT', 'DISBURSEMENT', 'INTEREST', 'OPENING_CASH', 'COMPANY_PAYOUT', 'REVERSAL']}
+      <Operations staff withReference url="/admin/operations" types={['CONTRIBUTION', 'REPAYMENT', 'DISBURSEMENT', 'INTEREST', 'OPENING_CASH', 'COMPANY_PAYOUT', 'CASH_SURPLUS', 'CASH_SHORTAGE', 'REVERSAL']}
         footer={(op, hide) => op.recordId ? <ButtonLink variant="secondary" className="w-full" to={`/history/${op.recordId}`}>{t('history.openRecord')}</ButtonLink>
           : op.status === 'POSTED' && ['CONTRIBUTION', 'REPAYMENT', 'DISBURSEMENT', 'COMPANY_PAYOUT'].includes(op.type)
           ? <Button variant="danger" className="w-full" onClick={() => { hide(); setTarget(op) }}>{t('ops.reverse')}</Button> : null} />

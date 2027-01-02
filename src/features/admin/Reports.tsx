@@ -10,7 +10,7 @@ import { formatDay, formatMoney, isZero, localDay } from '../../lib/format'
 import type { Currency, Method, Money } from '../../lib/types'
 import { TrendCharts, type Point } from './Overview'
 
-type Key = 'contributions' | 'repayments' | 'principalRepaid' | 'interestReceived' | 'disbursements' | 'interestCharged' | 'groupInterest' | 'companyInterest' | 'companyPayouts' | 'reversals' | 'cashMovement'
+type Key = 'contributions' | 'repayments' | 'principalRepaid' | 'interestReceived' | 'disbursements' | 'interestCharged' | 'groupInterest' | 'companyInterest' | 'companyPayouts' | 'cashCorrections' | 'reversals' | 'cashMovement'
 type Totals = Record<Key, Money> & { contributionCount: number; repaymentCount: number; disbursementCount: number; reversalCount: number; received: { method: Method; amount: Money }[] }
 interface ReportData extends Totals {
   from: string; to: string; unit: 'day' | 'week' | 'month'; newPartners: number; series: Point[]
@@ -79,6 +79,7 @@ export function Reports() {
                   <Card className="py-2"><Rows rows={[
                     [t('overview.contributed'), m(r.contributions)], [t('overview.repaid'), m(r.repayments)], [t('report.interestAtPayout'), m(r.interestReceived)], [t('overview.lent'), <>− {m(r.disbursements)}</>],
                     !isZero(r.companyPayouts) && [t('operation.COMPANY_PAYOUT'), <>− {m(r.companyPayouts)}</>],
+                    !isZero(r.cashCorrections) && [t('cash.corrections'), m(r.cashCorrections)],
                     [t('report.movement'), <b key="b">{m(r.cashMovement)}</b>],
                   ]} /></Card>
                 </Section>

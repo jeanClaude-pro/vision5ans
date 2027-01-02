@@ -233,7 +233,7 @@ function LoanCard({ loan }: { loan: FicheLoan }) {
       <summary className="list-none p-4 sm:p-5 [&::-webkit-details-marker]:hidden">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0"><p className="font-semibold">{loan.reference}{loan.originalRef && <span className="font-normal text-muted"> · {loan.originalRef}</span>}</p>
-            <p className="mt-0.5 text-[0.8125rem] text-muted">{loan.disbursedOn ? t('fiche.receivedOn', { date: formatDay(loan.disbursedOn) }) : t('fiche.askedOn', { date: formatDay(loan.createdAt) })}</p></div>
+            <p className="mt-0.5 text-[0.8125rem] text-muted">{loan.missing.includes('DATE') ? t('origin.HISTORICAL') : loan.disbursedOn ? t('fiche.receivedOn', { date: formatDay(loan.disbursedOn) }) : t('fiche.askedOn', { date: formatDay(loan.createdAt) })}</p></div>
           <span className="flex shrink-0 flex-col items-end gap-1.5"><LoanBadge loan={loan} /><OriginBadge origin={loan.origin} /></span>
         </div>
         <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">

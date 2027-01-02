@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { cx } from '../lib/cx'
 import { formatDay, formatMoney, formatRate, formatShortDay, isZero } from '../lib/format'
 import type { Currency, Instalment, InstalmentStatus, Loan, Money } from '../lib/types'
+import { useUi } from '../stores/ui'
 import { Amount, LoanBadge } from './financial'
+import { Parts } from './Parts'
 import { Card, Explain, Rows, Section } from './ui'
 
 const STATUS: Record<InstalmentStatus, { icon: LucideIcon; tone: string }> = {
@@ -67,10 +69,10 @@ export function LoanFacts({ loan }: { loan: Loan }) {
       Boolean(loan.originalRef) && [t('history.originalRef'), loan.originalRef],
       !past && [t('loan.requestedOn'), formatDay(loan.createdAt)],
       !past && Boolean(loan.approvedAt) && [t('loan.approvedOn'), <>{formatDay(loan.approvedAt!)}{loan.approvedBy && <span className="block text-[0.8125rem] font-normal text-muted">{t('fiche.by', { name: loan.approvedBy.fullName })}</span>}</>],
-      Boolean(loan.disbursedOn) && [t('loan.since'), <>{formatDay(loan.disbursedOn!)}{loan.disbursedBy && <span className="block text-[0.8125rem] font-normal text-muted">{t('fiche.by', { name: loan.disbursedBy.fullName })}</span>}</>],
+      Boolean(loan.disbursedOn) && [t('loan.since'), <>{loan.missing.includes('DATE') ? unknown : formatDay(loan.disbursedOn!)}{loan.disbursedBy && <span className="block text-[0.8125rem] font-normal text-muted">{t('fiche.by', { name: loan.disbursedBy.fullName })}</span>}</>],
       Boolean(loan.termMonths) && [t('loan.term'), t('loan.months', { count: loan.termMonths! })],
-      Boolean(loan.disbursedOn) && FIXED.includes(loan.interestRule ?? '') && [t('loan.deadline'), loan.dueOn ? formatDay(loan.dueOn) : unknown],
-      [t('loan.borrowed'), money(loan.amount)],
+      Boolean(loan.disbursedOn) && FIXED.includes(loan.interestRule ?? '') && !loan.parts && [t('loan.deadline'), loan.dueOn ? formatDay(loan.dueOn) : unknown],
+      [t(loan.missing.includes('BORROWED') ? 'debts.written' : 'loan.borrowed'), money(loan.amount)],
       [t(loan.interestRule === 'FULL_MONTH' || loan.interestRule === 'DAILY' ? 'loan.rateMonthly' : 'loan.rate'), loan.rateBps === null ? unknown : formatRate(loan.rateBps)],
       [t('loan.interestTotal'), loan.missing.includes('INTEREST') && isZero(loan.interestTotal) ? unknown : money(loan.interestTotal)],
       loan.groupInterest !== null && [t('operation.groupShare'), money(loan.groupInterest)],
@@ -90,6 +92,7 @@ export function LoanBody({ loan }: { loan: Loan }) {
   const active = loan.status === 'ACTIVE'
   const waiting = loan.status === 'SUBMITTED' || loan.status === 'APPROVED'
   const fixed = FIXED.includes(loan.interestRule ?? '')
+  const hidden = useUi((s) => s.hidden) && !loan.partner
   return (
     <div className="space-y-8">
       <Card>
@@ -104,7 +107,7 @@ export function LoanBody({ loan }: { loan: Loan }) {
         {loan.disbursedOn && loan.status !== 'CANCELLED' && <LoanProgress loan={loan} className="mt-5" />}
         {active && loan.nextDueOn && (
           <div className={cx('mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-2xl px-4 py-3 text-[0.9375rem]', loan.overdue ? 'bg-danger-tint text-danger' : 'bg-sunken')}>
-            <span>{t(fixed ? 'loan.deadlineTitle' : 'loan.nextPayment')}, {loan.overdue ? t('loan.lateSince', { date: formatDay(loan.nextDueOn) }) : t('loan.dueOn', { date: formatDay(loan.nextDueOn) })}</span>
+            <span>{t(fixed && !loan.parts ? 'loan.deadlineTitle' : 'loan.nextPayment')}, {loan.overdue ? t('loan.lateSince', { date: formatDay(loan.nextDueOn) }) : t('loan.dueOn', { date: formatDay(loan.nextDueOn) })}</span>
             <span className="font-semibold">{money(loan.nextAmount)}</span>
           </div>
         )}
@@ -115,6 +118,12 @@ export function LoanBody({ loan }: { loan: Loan }) {
           Boolean(loan.disbursedOn) && [t('loan.interestPaid'), money(loan.interestPaid)],
         ]} />
       </Card>
+
+      {loan.parts && (
+        <Section title={t('parts.heading')} hint={t(loan.status === 'APPROVED' ? 'parts.hintWaiting' : 'parts.hint')}>
+          <Card><Parts parts={loan.parts} currency={loan.currency} hidden={hidden} /></Card>
+        </Section>
+      )}
 
       {active && !fixed && loan.estimatedRemaining && (
         <Section title={t('loan.untilEnd')} hint={t('loan.untilEndHint')}>

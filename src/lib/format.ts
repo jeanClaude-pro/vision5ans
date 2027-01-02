@@ -23,6 +23,14 @@ export function parseAmount(text: string, currency: Currency): Money | null {
   return pattern.test(clean) && !isZero(clean) ? clean : null
 }
 
+/** Three equal parts to the cent, the last one with the rest: the same split as the server, on whole cents. */
+export function splitInThree(amount: Money): Money[] {
+  const [whole = '0', cents = ''] = amount.split('.')
+  const all = BigInt(whole + cents.padEnd(2, '0').slice(0, 2))
+  const part = all / 3n
+  return [part, part, all - part * 2n].map((v) => `${v / 100n}.${String(v % 100n).padStart(2, '0')}`)
+}
+
 const toDate = (value: string) => new Date(value.length === 10 ? `${value}T12:00:00` : value)
 export const formatDay = (value: string) => new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', year: 'numeric' }).format(toDate(value))
 export const formatShortDay = (value: string) => new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short' }).format(toDate(value))
@@ -39,6 +47,8 @@ export function addDaysTo(day: string, days: number) {
   date.setUTCDate(date.getUTCDate() + days)
   return date.toISOString().slice(0, 10)
 }
+/** Days from today to a calendar day. */
+export const daysUntil = (day: string) => Math.round((Date.parse(`${day}T12:00:00Z`) - Date.parse(`${localDay()}T12:00:00Z`)) / 86_400_000)
 export const monthOf = (day: string) => day.slice(0, 7)
 /** "2026-12" plus 1 is "2027-01". */
 export function addMonthsTo(month: string, by: number) {
